@@ -6,6 +6,7 @@ export const ALIEN_TYPES = {
     damage: 1,
     speed: 1,
     attackInterval: 1000,
+    attackCooldownMs: 0,
     goldReward: 5,
   },
 };

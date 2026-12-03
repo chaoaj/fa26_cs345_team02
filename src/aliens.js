@@ -7,12 +7,34 @@ export const ALIEN_TYPES = {
     speed: 0.2,
     attackInterval: 1000,
     goldReward: 5,
+    size: 45,
+  },
+  elite: {
+    name: "Elite Alien",
+    sprite: "alien.gif",
+    durability: 10,
+    damage: 2,
+    speed: 0.15,
+    attackInterval: 1000,
+    goldReward: 20,
+    size: 62,
+  },
+  finalBoss: {
+    name: "Boss Alien",
+    sprite: "alien.gif",
+    durability: 30,
+    damage: 10,
+    speed: 0.1,
+    attackInterval: 1000,
+    goldReward: 100,
+    size: 80,
   },
 };
 
 let nextAlienId = 1;
 
-export function newBasicAlien(
+export function newAlien(
+  type,
   lane,
   x,
   y,
@@ -20,13 +42,14 @@ export function newBasicAlien(
   damageLevel = 0,
   speedLevel = 0,
 ) {
-  const base = ALIEN_TYPES.basic;
+  const base = ALIEN_TYPES[type];
   const maxHealth = base.durability + durabilityLevel;
 
   return {
     id: "alien-" + nextAlienId++,
     name: base.name,
     sprite: base.sprite,
+    size: base.size,
 
     lane,
     x,
@@ -62,4 +85,8 @@ export function newBasicAlien(
       return false;
     },
   };
+}
+
+export function newBasicAlien(lane, x, y, ...levels) {
+  return newAlien("basic", lane, x, y, ...levels);
 }

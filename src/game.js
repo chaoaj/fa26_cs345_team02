@@ -4,8 +4,9 @@ import { createEnergyView } from "./energy-view.js";
 import { createBattlefieldLayout } from "./battlefield-layout.js";
 import { TOWER_TYPES } from "./towers.js";
 import { createSellButton } from "./sellbutton.js";
-import { newBasicAlien } from "./aliens.js";
+import { newAlien } from "./aliens.js";
 import { tickAttackers, updateProjectiles } from "./projectiles.js";
+import { createWaveSystem, STAGE_COUNT, WAVES_PER_STAGE } from "./waves.js";
 
 export function createGame(
   energy = createEnergySystem({
@@ -18,6 +19,8 @@ export function createGame(
   const sprites = {};
   const aliens = [];
   const projectiles = [];
+  const waves = createWaveSystem();
+  const waveButton = { x: 20, y: 560, width: 140, height: 50 };
   let alienImg;
   let backgroundImg;
   let imageError = "";
@@ -84,13 +87,6 @@ export function createGame(
       p.describe(
         "Five lanes and ten columns. Select a tower in the sidebar, then click an empty tile. Click a ready economy tower to collect Energy.",
       );
-
-      // Temp code for spawning aliens in each lane off start. delete later
-      spawnBasicAlien(0);
-      spawnBasicAlien(1);
-      spawnBasicAlien(2);
-      spawnBasicAlien(3);
-      spawnBasicAlien(4);
     };
 
     p.draw = () => {
@@ -115,7 +111,12 @@ export function createGame(
           break;
         }
       }
-      if (!defeated) updateAttacks();
+      if (!defeated) {
+        updateAttacks();
+        if (waves.isActive() && aliens.every((alien) => alien.defeated)) {
+          waves.endWave();
+        }
+      }
       p.image(
         backgroundImg,
         sidebarWidth + (p.width - sidebarWidth) / 2,
@@ -124,6 +125,7 @@ export function createGame(
         p.height,
       );
       drawSidebar();
+      drawWaveControls();
       drawPlacedTowers();
       if (!defeated) drawPreview();
       drawSellButton();
@@ -218,6 +220,46 @@ export function createGame(
       });
     }
 
+    function drawWaveControls() {
+      const { x, y, width, height } = waveButton;
+      const ready = !waves.isActive() && !waves.isRunComplete();
+      let label = "Start Wave";
+      if (waves.isActive()) label = "In Progress";
+      if (waves.isRunComplete()) label = "Run Complete";
+      p.push();
+      p.noStroke();
+      p.fill(255);
+      p.textAlign(p.CENTER, p.CENTER);
+      p.textSize(19);
+      p.text("Stage " + waves.getStage() + " / " + STAGE_COUNT, 90, 500);
+      p.text("Wave " + waves.getWave() + " / " + WAVES_PER_STAGE, 90, 530);
+      p.fill(ready ? "#ffdc32" : "#8a9276");
+      p.rect(x, y, width, height, 10);
+      p.fill(35);
+      p.textSize(17);
+      p.text(label, x + width / 2, y + height / 2);
+      p.pop();
+    }
+
+    function isOverWaveButton() {
+      const { x, y, width, height } = waveButton;
+      return (
+        p.mouseX >= x &&
+        p.mouseX <= x + width &&
+        p.mouseY >= y &&
+        p.mouseY <= y + height
+      );
+    }
+
+    function startWave() {
+      const enemies = waves.startWave(GAME_CONFIG.rows);
+      if (!enemies) return;
+      aliens.length = 0;
+      for (const { type, lane } of enemies) {
+        spawnAlien(type, lane);
+      }
+    }
+
     function drawPlacedTowers() {
       const readiness = new Map(
         energy.getTowers().map((tower) => [tower.id, tower.ready]),
@@ -310,16 +352,17 @@ export function createGame(
       p.pop();
     }
 
-    function spawnBasicAlien(lane) {
+    function spawnAlien(type, lane) {
       if (!Number.isInteger(lane) || lane < 0 || lane >= GAME_CONFIG.rows) {
         return;
       }
 
-      const x = boardX + boardWidth + 35;
+      // Elites and bosses trail the basic alien that shares their lane.
+      const x = boardX + boardWidth + (type === "basic" ? 35 : 105);
 
       const y = boardY + lane * tileHeight + tileHeight / 2;
 
-      const alien = newBasicAlien(lane, x, y);
+      const alien = newAlien(type, lane, x, y);
 
       aliens.push(alien);
     }
@@ -329,21 +372,21 @@ export function createGame(
         if (alien.defeated) continue;
 
         if (alienImg) {
-          p.image(alienImg, alien.x, alien.y, 45, 45);
+          p.image(alienImg, alien.x, alien.y, alien.size, alien.size);
         }
 
-        // health bar
+        const healthY = alien.y - alien.size / 2 - 7;
         p.push();
         p.rectMode(p.CENTER);
         p.noStroke();
 
         p.fill(80);
-        p.rect(alien.x, alien.y - 30, 35, 5);
+        p.rect(alien.x, healthY, 35, 5);
 
         const healthWidth = 35 * (alien.health / alien.maxHealth);
 
         p.fill(50, 220, 50);
-        p.rect(alien.x - (35 - healthWidth) / 2, alien.y - 30, healthWidth, 5);
+        p.rect(alien.x - (35 - healthWidth) / 2, healthY, healthWidth, 5);
 
         p.pop();
       }
@@ -355,6 +398,11 @@ export function createGame(
       // Check if sell button was clicked
       if (p.mouseButton === p.LEFT && checkSellButtonClick()) {
         sellButton.toggleSellingMode();
+        return;
+      }
+
+      if (p.mouseButton === p.LEFT && isOverWaveButton()) {
+        startWave();
         return;
       }
 

@@ -88,7 +88,6 @@ export function newAlien(
     },
   };
 }
-
 export function newBasicAlien(lane, x, y, ...levels) {
   return newAlien("basic", lane, x, y, ...levels);
 }

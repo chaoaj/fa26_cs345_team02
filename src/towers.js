@@ -69,3 +69,15 @@ export function newBasicEconomy(durabilityLevel = 0) {
     durability: TOWER_TYPES.butterfly.durability + durabilityLevel,
   };
 }
+
+// The first purchase raises a type to level 2, the second to level 3.
+export const UPGRADE_COSTS = [15, 30];
+
+export function towerAtLevel(type, level) {
+  const upgrades = level - 1;
+  if (type === "worm") return newBasicAttacker(upgrades, upgrades, 0, upgrades);
+  if (type === "cocoon") return newBasicBlocker(4 * upgrades);
+  const tower = newBasicEconomy(upgrades);
+  tower.production.amount += 5 * upgrades;
+  return tower;
+}

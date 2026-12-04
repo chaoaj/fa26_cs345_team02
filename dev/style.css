@@ -45,3 +45,46 @@ body {
   opacity: 0.55;
   cursor: default;
 }
+
+.run-panel {
+  padding: 0.75rem 1rem;
+  background: #f1f6ef;
+}
+
+.run-controls,
+.upgrades {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.run-panel button,
+.run-panel summary {
+  font: inherit;
+  cursor: pointer;
+}
+
+.run-panel button {
+  background: #dcf1cd;
+  color: #153d2b;
+  border: 1px solid #50774f;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+}
+
+.run-panel button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.run-panel details {
+  margin-top: 0.5rem;
+}
+.upgrades {
+  margin-top: 0.5rem;
+}
+.upgrades p {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+}

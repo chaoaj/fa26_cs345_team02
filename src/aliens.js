@@ -6,7 +6,6 @@ export const ALIEN_TYPES = {
     damage: 1,
     speed: 0.2,
     attackInterval: 1000,
-    attackCooldownMs: 0,
     goldReward: 5,
     size: 45,
   },
@@ -48,6 +47,7 @@ export function newAlien(
 
   return {
     id: "alien-" + nextAlienId++,
+    type,
     name: base.name,
     sprite: base.sprite,
     size: base.size,
@@ -61,6 +61,7 @@ export function newAlien(
     damage: base.damage + damageLevel,
     speed: base.speed + speedLevel,
     attackInterval: base.attackInterval,
+    attackCooldownMs: 0,
     goldReward: base.goldReward,
 
     defeated: false,

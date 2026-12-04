@@ -36,7 +36,7 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
     const tileY = boardY + boardHeight / rows / 2;
     await canvas.click({ position: { x: 90, y: 160 } });
     await canvas.click({ position: { x: boardX + tileWidth / 2, y: tileY } });
-    expectedBalance -= towers.butterfly.cost;
+    expectedBalance -= towers.worm.cost;
     await expect(balance).toHaveText(String(expectedBalance));
 
     // Occupied and outside tiles must never spend Energy.
@@ -45,17 +45,20 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
     await canvas.click({ position: { x: boardX - 1, y: tileY } });
     await expect(balance).toHaveText(String(expectedBalance));
 
-    // Place an economy tower, then collect only once after its interval.
+    // The economy tower earns automatically, and only while combat advances.
     await canvas.click({ position: { x: 90, y: 390 } });
     const economyTile = { x: boardX + tileWidth * 1.5, y: tileY };
     await canvas.click({ position: economyTile });
-    expectedBalance -= towers.worm.cost;
+    expectedBalance -= towers.butterfly.cost;
     await expect(balance).toHaveText(String(expectedBalance));
     await canvas.click({ position: economyTile });
     await expect(balance).toHaveText(String(expectedBalance));
     await page.clock.runFor(towers.butterfly.production.intervalMs + 100);
-    await canvas.click({ position: economyTile });
-    expectedBalance += towers.butterfly.production.amount;
+    await expect(balance).toHaveText(String(expectedBalance));
+    await page.getByRole("button", { name: "Start Wave" }).click();
+    await page.clock.fastForward(towers.butterfly.production.intervalMs + 100);
+    expectedBalance +=
+      towers.butterfly.production.amount + ENERGY_CONFIG.combatIncome.amount;
     await expect(balance).toHaveText(String(expectedBalance));
     await canvas.click({ position: economyTile });
     await expect(balance).toHaveText(String(expectedBalance));

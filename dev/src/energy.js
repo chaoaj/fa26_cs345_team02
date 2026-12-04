@@ -7,10 +7,13 @@ function requireEnergy(value, name) {
 // Shared prototype economy. The caller owns tile validation and placement IDs.
 export function createEnergySystem({
   initialEnergy,
+  initialGold = 0,
   now = () => performance.now(),
 }) {
   requireEnergy(initialEnergy, "Initial Energy");
+  requireEnergy(initialGold, "Initial Gold");
   let balance = initialEnergy;
+  let gold = initialGold;
 
   const towers = new Map();
 
@@ -35,6 +38,22 @@ export function createEnergySystem({
     requireEnergy(balance + amount, "Resulting balance");
     balance += amount;
     notify();
+  }
+
+  function addGold(amount) {
+    requireEnergy(amount, "Gold reward");
+    requireEnergy(gold + amount, "Resulting Gold");
+    gold += amount;
+    notify();
+  }
+
+  // Used by type upgrades and by future merchant purchases.
+  function trySpendGold(cost) {
+    requireEnergy(cost, "Gold cost");
+    if (gold < cost) return false;
+    gold -= cost;
+    notify();
+    return true;
   }
 
   // Call after validating the location. Reusing an ID never spends twice.
@@ -113,6 +132,9 @@ export function createEnergySystem({
 
   return {
     getBalance: () => balance,
+    getGold: () => gold,
+    addGold,
+    trySpendGold,
     canAfford,
     trySpend,
     addEnergy,

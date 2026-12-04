@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { GAME_CONFIG } from "../src/config.js";
+import { ALIEN_TYPES } from "../src/aliens.js";
 
 test("a base breach immediately ends the run and locks game controls", async ({
   page,
@@ -9,7 +10,7 @@ test("a base breach immediately ends the run and locks game controls", async ({
 
   const canvas = page.locator("canvas");
   const status = page.getByRole("status").filter({ hasText: "Defeat" });
-  const placeTower = page.getByRole("button", { name: /place economy tower/i });
+  const startWave = page.getByRole("button", { name: "Start Wave" });
   const balance = page.getByLabel("Energy balance");
   const readGame = async () => {
     const { game } = await import("/sketch.js");
@@ -30,14 +31,17 @@ test("a base breach immediately ends the run and locks game controls", async ({
     .toEqual([215, 215, 165, 255]);
   await page.clock.fastForward(8_000);
   await expect(status).toHaveCount(0);
-  await expect(placeTower).toBeEnabled();
+  await expect(startWave).toBeEnabled();
+  await startWave.click();
 
   // Select a tower before the breach so a later board click could spend Energy.
   await canvas.click({ position: { x: 90, y: 160 } });
-  const previousBalance = await balance.textContent();
-  await page.clock.fastForward(4_000);
+  const breachMs =
+    ((GAME_CONFIG.boardWidth + 35) / ALIEN_TYPES.basic.speed) * (1000 / 60);
+  await page.clock.fastForward(Math.ceil(breachMs) + 100);
   await expect(status).toHaveText(/alien breached the base/i);
-  await expect(placeTower).toBeDisabled();
+  await expect(startWave).toBeDisabled();
+  const previousBalance = await balance.textContent();
   const ended = await page.evaluate(readGame);
   expect(ended.looping).toBe(false);
 

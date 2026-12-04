@@ -2,25 +2,27 @@
 import { ENERGY_CONFIG } from "./config.js";
 
 export const TOWER_TYPES = {
-  butterfly: {
+  worm: {
     name: "Attacker",
     cost: 5,
-    sprite: "butterfly.gif",
-    durability: 3,
+    sprite: "worm.gif",
+    durability: 2,
     projectileDamage: 1,
     projectileSpeed: 5,
     projectileFireRate: { intervalMs: 2500 },
   },
+
   cocoon: {
     name: "Blocker",
     cost: 5,
-    sprite: "cacoon.png",
+    sprite: "cocoon.png",
     durability: 10,
   },
-  worm: {
+
+  butterfly: {
     ...ENERGY_CONFIG.economyTower,
-    sprite: "worm.gif",
-    durability: 2,
+    sprite: "butterfly.gif",
+    durability: 3,
   },
 };
 
@@ -36,7 +38,7 @@ export function newBasicAttacker(
   speedLevel = 0,
   fireRateLevel = 0,
 ) {
-  const base = TOWER_TYPES.butterfly;
+  const base = TOWER_TYPES.worm;
   return {
     ...base,
     durability: base.durability + durabilityLevel,
@@ -62,8 +64,8 @@ export function newBasicBlocker(durabilityLevel = 0) {
 
 export function newBasicEconomy(durabilityLevel = 0) {
   return {
-    ...TOWER_TYPES.worm,
-    production: { ...TOWER_TYPES.worm.production },
-    durability: TOWER_TYPES.worm.durability + durabilityLevel,
+    ...TOWER_TYPES.butterfly,
+    production: { ...TOWER_TYPES.butterfly.production },
+    durability: TOWER_TYPES.butterfly.durability + durabilityLevel,
   };
 }

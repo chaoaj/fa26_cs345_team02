@@ -107,7 +107,40 @@ export function createGame(
       }
       for (const alien of aliens) {
         if (alien.defeated) continue;
+
+        const target = findTowerInFront(alien);
+
+        if (target) {
+          const towerX = tileCenter(target).x;
+          const stoppingPoint = towerX + tileWidth / 2;
+
+          // Stop when the alien reaches the tower.
+          if (alien.x <= stoppingPoint) {
+            alien.x = stoppingPoint;
+
+            // Count down until the alien attacks again.
+            alien.attackCooldownMs -= p.deltaTime;
+
+            if (alien.attackCooldownMs <= 0) {
+              target.health -= alien.damage;
+              alien.attackCooldownMs = alien.attackInterval;
+
+              // Destroy the tower if its health reaches zero.
+              if (target.health <= 0) {
+                energy.removeTower(target.id);
+
+                const towerIndex = battlefield.placedUnits.indexOf(target);
+                battlefield.placedUnits.splice(towerIndex, 1);
+              }
+            }
+
+            continue;
+          }
+        }
+
+        // Keep moving if there is no tower blocking the alien.
         alien.update(p.deltaTime);
+
         if (alien.x <= boardX) {
           alien.x = boardX;
           defeated = true;
@@ -130,7 +163,6 @@ export function createGame(
       drawProjectiles();
       drawAliens();
       if (defeated) {
-        view.endRun();
         p.push();
         p.noStroke();
         p.fill(0, 190);
@@ -348,6 +380,26 @@ export function createGame(
       }
     }
 
+    function findTowerInFront(alien) {
+      let closestTower = null;
+      let closestX = -Infinity;
+
+      for (const tower of battlefield.placedUnits) {
+        // Only look for towers in the alien's lane.
+        if (tower.row !== alien.lane) continue;
+
+        const towerX = tileCenter(tower).x;
+
+        // The tower must be in front of the alien.
+        if (towerX < alien.x && towerX > closestX) {
+          closestTower = tower;
+          closestX = towerX;
+        }
+      }
+
+      return closestTower;
+    }
+
     p.mousePressed = () => {
       if (defeated || !imagesReady()) return;
 
@@ -438,7 +490,14 @@ export function createGame(
       if (battlefield.curUnit === null) return;
       const type = battlefield.curUnit;
       if (energy.placeTower(id, TOWER_TYPES[type])) {
-        battlefield.placedUnits.push({ id, row, col, type });
+        battlefield.placedUnits.push({
+          id,
+          row,
+          col,
+          type,
+          health: TOWER_TYPES[type].durability,
+        });
+
         battlefield.curUnit = null;
       }
 

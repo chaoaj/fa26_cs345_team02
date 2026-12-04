@@ -53,9 +53,9 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
     await expect(balance).toHaveText(String(expectedBalance));
     await canvas.click({ position: economyTile });
     await expect(balance).toHaveText(String(expectedBalance));
-    await page.clock.runFor(towers.worm.production.intervalMs + 100);
+    await page.clock.runFor(towers.butterfly.production.intervalMs + 100);
     await canvas.click({ position: economyTile });
-    expectedBalance += towers.worm.production.amount;
+    expectedBalance += towers.butterfly.production.amount;
     await expect(balance).toHaveText(String(expectedBalance));
     await canvas.click({ position: economyTile });
     await expect(balance).toHaveText(String(expectedBalance));

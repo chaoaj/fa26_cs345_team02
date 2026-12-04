@@ -10,7 +10,7 @@ test("a base breach immediately ends the run and locks game controls", async ({
 
   const canvas = page.locator("canvas");
   const status = page.getByRole("status").filter({ hasText: "Defeat" });
-  const placeTower = page.getByRole("button", { name: /place economy tower/i });
+  const startWave = page.getByRole("button", { name: "Start Wave" });
   const balance = page.getByLabel("Energy balance");
   const readGame = async () => {
     const { game } = await import("/sketch.js");
@@ -29,22 +29,18 @@ test("a base breach immediately ends the run and locks game controls", async ({
       }, GAME_CONFIG.width),
     )
     .toEqual([215, 215, 165, 255]);
-  // Alien speed is measured in pixels per frame at 60 frames per second.
-  const pixelsPerSecond = ALIEN_TYPES.basic.speed * 60;
-  const halfwayAcrossBoardMs =
-    (GAME_CONFIG.boardWidth / 2 / pixelsPerSecond) * 1000;
-  await page.clock.fastForward(Math.floor(halfwayAcrossBoardMs));
   await expect(status).toHaveCount(0);
-  await expect(placeTower).toBeEnabled();
+  await expect(startWave).toBeEnabled();
+  await startWave.click();
 
   // Select a tower before the breach so a later board click could spend Energy.
   await canvas.click({ position: { x: 90, y: 160 } });
-  const previousBalance = await balance.textContent();
-  // A full canvas width covers the remaining travel, including the spawn margin.
-  const acrossCanvasMs = (GAME_CONFIG.width / pixelsPerSecond) * 1000;
-  await page.clock.fastForward(Math.ceil(acrossCanvasMs));
+  const pixelsPerSecond = ALIEN_TYPES.basic.speed * 60;
+  const breachMs = ((GAME_CONFIG.boardWidth + 35) / pixelsPerSecond) * 1000;
+  await page.clock.fastForward(Math.ceil(breachMs) + 100);
   await expect(status).toHaveText(/alien breached the base/i);
-  await expect(placeTower).toBeDisabled();
+  await expect(startWave).toBeDisabled();
+  const previousBalance = await balance.textContent();
   const ended = await page.evaluate(readGame);
   expect(ended.looping).toBe(false);
 

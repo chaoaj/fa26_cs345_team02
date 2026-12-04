@@ -65,10 +65,12 @@ Keep the terminal open while playing. Press **Ctrl+C** in it to stop the server
 | Open the standalone dev page | Open <http://127.0.0.1:8080/dev/>                        |
 
 Development uses `dev/src/game.js`; production keeps `src/game.js` separately.
-Try the [Energy prototype](docs/energy-prototype.md) on either development page.
-The integrated build uses the starting-loadout sidebar and 5×10 board. Choose a
-tower in the sidebar, then click an empty tile. Click a ready economy tower to
-collect Energy. Production and development each have their own source and images.
+Choose a tower in the sidebar and click an empty tile. Press **Start Wave** when
+your lanes are ready. Energy arrives during combat, and defeated aliens earn you
+Gold. Between waves, open **Tower upgrades** to see what your Gold can buy.
+**Pause** freezes the battle until you press **Resume**.
+
+The original click-to-collect demo is still available in the [Energy lab](docs/energy-prototype.md).
 
 Want to split your code into more files? See [the tiny import guide](docs/game-code.md).
 

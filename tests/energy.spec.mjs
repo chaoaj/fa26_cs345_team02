@@ -113,7 +113,7 @@ for (const path of ["/index-dev.html", "/dev/"]) {
     page,
   }) => {
     await page.clock.install();
-    await page.goto(path);
+    await page.goto(path + "?lab");
     const { economyTower, demoTower } = ENERGY_CONFIG;
     const beforeCollection = Math.max(
       0,

@@ -47,10 +47,10 @@ Players will find more replayability in the game because each run will give them
 
 | Team member | Tasks assigned (count) | Total hours |
 | --- | --- | --- |
-| Madison Jones | 1 | 5 |
-| Kevin Bermingham | 2 | 6 |
-| Daniel Colman | 1 | 4 |
-| Sean Nguyen | 1 | 6 |
-| **Team total** | **5** | **21** |
+| Madison Jones | 3 | 5 |
+| Kevin Bermingham | 5 | 6 |
+| Daniel Colman | 3 | 4 |
+| Sean Nguyen | 5 | 6 |
+| **Team total** | **16** | **21** |
 
 **Is the work split fairly?** Yes.

@@ -45,43 +45,12 @@ Players will find more replayability in the game because each run will give them
 
 ## 4. Work Distribution
 
-✏️ *Add up each person's task hours from Section 4. Hours should be split roughly evenly.*
-
 | Team member | Tasks assigned (count) | Total hours |
 | --- | --- | --- |
-| [Name 1] | [count] | [hrs] |
-| [Name 2] | [count] | [hrs] |
-| [Name 3] | [count] | [hrs] |
-| [Name 4] | [count] | [hrs] |
-| **Team total** | **[count]** | **[hrs]** |
+| Madison Jones | 1 | 5 |
+| Kevin Bermingham | 2 | 6 |
+| Daniel Colman | 1 | 4 |
+| Sean Nguyen | 1 | 6 |
+| **Team total** | **5** | **21** |
 
-**Is the work split fairly?** [Yes / No. If not, explain why, for example "Name 2 has fewer hours because they are also setting up the repository."]
-
-## ============================================================================
-## Example (delete before submitting)
-
-This example shows one completed Sprint Backlog Item.
-
-### Item 1: Application logo
-
-**User story:** As a user, I want the app to display an application logo at the top of the screen so that I know which app I am using.
-
-**Story points:** 2
-
-**GitHub issue:** #4
-
-**Acceptance criteria:**
-
-1. As a user, I can see an application logo at the top of the screen.
-2. The logo has alternative text that names the app.
-
-**Tasks:**
-
-| Task | Estimate (hours) | Assigned to |
-| --- | --- | --- |
-| Create logo artwork | 2 | Clark Kent |
-| Write code to display the logo | 1 | Diana Prince |
-| Review code | 1 | Bruce Wayne |
-| **Total for this item** | **4** | |
-
-These tasks are enough to complete the item, and each one can be done independently.
+**Is the work split fairly?** Yes.

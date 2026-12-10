@@ -1,9 +1,9 @@
 import { ENERGY_CONFIG, GAME_CONFIG } from "./config.js";
 import { createBattlefieldLayout } from "./battlefield-layout.js";
-import { newAlien } from "./aliens.js";
+import { newScaledAlien } from "./aliens.js";
 import { tickAttackers, updateProjectiles } from "./projectiles.js";
 import { TOWER_TYPES, UPGRADE_COSTS, towerAtLevel } from "./towers.js";
-import { createWaveSystem } from "./waves.js";
+import { createWaveSystem, stageScaling } from "./waves.js";
 
 // One run owns the board, currencies and wave clock for the lifetime of a game.
 export function createRun(energy) {
@@ -96,9 +96,11 @@ export function createRun(energy) {
   }
 
   function spawnDue(deltaMs) {
+    const scale = stageScaling(waves.getStage());
     for (const { type, lane } of waves.takeSpawns(deltaMs)) {
       const x = rightEdge + (type === "basic" ? 35 : 105);
-      aliens.push(newAlien(type, lane, x, positionOf({ row: lane, col: 0 }).y));
+      const y = positionOf({ row: lane, col: 0 }).y;
+      aliens.push(newScaledAlien(type, lane, x, y, scale));
     }
   }
 

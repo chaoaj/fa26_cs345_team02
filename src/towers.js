@@ -4,7 +4,7 @@ import { ENERGY_CONFIG } from "./config.js";
 export const TOWER_TYPES = {
   worm: {
     name: "Attacker",
-    cost: 5,
+    cost: 10,
     sprite: "worm.gif",
     durability: 2,
     projectileDamage: 1,
@@ -69,6 +69,7 @@ export function newBasicEconomy(durabilityLevel = 0) {
     durability: TOWER_TYPES.butterfly.durability + durabilityLevel,
   };
 }
+
 // The first purchase raises a type to level 2, the second to level 3.
 export const UPGRADE_COSTS = [15, 30];
 

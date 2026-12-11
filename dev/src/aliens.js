@@ -88,6 +88,26 @@ export function newAlien(
     },
   };
 }
+
+export function newScaledAlien(
+  type,
+  lane,
+  x,
+  y,
+  scale = { health: 1, damage: 1, speed: 1 },
+) {
+  const base = ALIEN_TYPES[type];
+  return newAlien(
+    type,
+    lane,
+    x,
+    y,
+    Math.round(base.durability * scale.health) - base.durability,
+    base.damage * (scale.damage - 1),
+    base.speed * (scale.speed - 1),
+  );
+}
+
 export function newBasicAlien(lane, x, y, ...levels) {
   return newAlien("basic", lane, x, y, ...levels);
 }

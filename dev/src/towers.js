@@ -4,7 +4,7 @@ import { ENERGY_CONFIG } from "./config.js";
 export const TOWER_TYPES = {
   worm: {
     name: "Attacker",
-    cost: 5,
+    cost: 10,
     sprite: "worm.gif",
     durability: 2,
     projectileDamage: 1,

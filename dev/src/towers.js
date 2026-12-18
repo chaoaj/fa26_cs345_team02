@@ -2,9 +2,9 @@ import { ENERGY_CONFIG } from "./config.js";
 
 export const TOWER_TYPES = {
   worm: {
-    name: "Attacker",
+    name: "Seed Spitter",
     cost: 10,
-    sprite: "worm.gif",
+    sprite: "seed-spitter.png",
     role: "Single target",
     rarity: "Common",
     description:
@@ -16,9 +16,9 @@ export const TOWER_TYPES = {
   },
 
   cocoon: {
-    name: "Blocker",
+    name: "Bark Beetle",
     cost: 5,
-    sprite: "cocoon.png",
+    sprite: "bark-beetle.png",
     role: "Blocking",
     rarity: "Common",
     description: "High health holds enemies in place. Deals no damage.",
@@ -27,10 +27,11 @@ export const TOWER_TYPES = {
 
   butterfly: {
     ...ENERGY_CONFIG.economyTower,
-    sprite: "butterfly.gif",
+    name: "Honey Hive",
+    sprite: "honey-hive.png",
     role: "Economy",
     rarity: "Common",
-    description: "Produces Energy during combat. Leaves its lane undefended.",
+    description: "Bees gather honey for Energy during combat.",
     durability: 3,
   },
 };
@@ -100,7 +101,55 @@ export const UNLOCKABLE_TOWERS = {
     durability: 5,
     production: { intervalMs: 5000, amount: 12 },
   },
+  thorn: {
+    name: "Thorn Launcher",
+    sprite: "thorn-launcher.png",
+    role: "Piercing",
+    rarity: "Rare",
+    openingReward: true,
+    description: "Fires a thorn through up to three enemies in one lane.",
+    cost: 20,
+    durability: 5,
+    projectileDamage: 2,
+    projectileSpeed: 8,
+    projectileFireRate: { intervalMs: 3100 },
+    projectileHits: 3,
+  },
+  lantern: {
+    name: "Firefly Lantern",
+    sprite: "firefly-lantern.png",
+    role: "Multi-lane",
+    rarity: "Epic",
+    openingReward: true,
+    description:
+      "Sends fireflies down its lane and neighboring lanes with enemies ahead.",
+    cost: 24,
+    durability: 4,
+    projectileDamage: 2,
+    projectileSpeed: 7,
+    projectileFireRate: { intervalMs: 2800 },
+    laneReach: 1,
+  },
+  bramble: {
+    name: "Bramble Guard",
+    sprite: "bramble-guard.png",
+    role: "Blocking",
+    rarity: "Rare",
+    openingReward: true,
+    description:
+      "Holds the lane and deals thorn damage to enemies that hit it.",
+    cost: 17,
+    durability: 18,
+    thorns: 2,
+  },
 };
+
+export function canShootLane(tower, from, to) {
+  return (
+    Boolean(tower.projectileFireRate) &&
+    Math.abs(from - to) <= (tower.laneReach ?? 0)
+  );
+}
 
 // Placeholder balance values: each fire-rate upgrade level shortens the delay
 // between shots by this much, but never below the floor.
@@ -177,5 +226,6 @@ export function towerAtLevel(type, level) {
     };
   if (base.support) tower.support += upgrades;
   if (base.slowMs) tower.slowMs += 500 * upgrades;
+  if (base.thorns) tower.thorns += upgrades;
   return tower;
 }

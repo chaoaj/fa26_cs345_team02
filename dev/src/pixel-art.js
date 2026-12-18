@@ -139,6 +139,12 @@ const SHAPES = {
 
 const ART = {
   brand: ["core", "#142414", "#8ad04d", "#c6f28b", "#fbffbc"],
+  worm: ["mantis", "#142414", "#558a28", "#a8ce56", "#fcefaa"],
+  cocoon: ["beetle", "#221911", "#88502e", "#bc7b3c", "#fee2a9"],
+  butterfly: ["core", "#322013", "#a6732b", "#e9b245", "#fff1b9"],
+  thorn: ["mantis", "#142414", "#487b36", "#9dd46e", "#fbffbc"],
+  lantern: ["core", "#122f28", "#48a789", "#a3efd1", "#fff1b9"],
+  bramble: ["spider", "#321c2a", "#994862", "#e196ac", "#ffe0b3"],
   beetle: ["beetle", "#291828", "#bd4b26", "#fb9b43", "#ffe08c"],
   spider: ["spider", "#23142b", "#7450b6", "#ae7ae3", "#f7ddff"],
   bee: ["wings", "#36243b", "#ecaf34", "#fff093", "#faf4cc"],

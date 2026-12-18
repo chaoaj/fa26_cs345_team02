@@ -5,7 +5,9 @@ export function describeTower(tower) {
   if (tower.projectileDamage) {
     stats.push(
       tower.projectileDamage + " damage",
-      "one shot every " + tower.projectileFireRate.intervalMs / 1000 + "s",
+      (tower.laneReach ? "volley every " : "one shot every ") +
+        tower.projectileFireRate.intervalMs / 1000 +
+        "s",
     );
   }
   if (tower.production)
@@ -19,6 +21,9 @@ export function describeTower(tower) {
   if (tower.support)
     stats.push("+" + tower.support + " damage to nearby shooters");
   if (tower.slowMs) stats.push(tower.slowMs / 1000 + "s slow");
+  if (tower.projectileHits) stats.push("pierces up to " + tower.projectileHits);
+  if (tower.laneReach) stats.push("covers neighboring lanes");
+  if (tower.thorns) stats.push(tower.thorns + " damage when struck");
   return stats.join(" · ");
 }
 

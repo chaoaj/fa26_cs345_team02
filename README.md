@@ -66,12 +66,14 @@ Keep the terminal open while playing. Press **Ctrl+C** in it to stop the server
 
 Development uses `dev/src/game.js`; production keeps `src/game.js` separately.
 Pick a defender in **Build**, then choose an empty tile. Check **Incoming wave**
-before pressing **Start Wave**. Win Gold in battle and spend it on upgrades
-or merchant stock. Claim one reward after each non-final wave.
+before pressing **Start Wave**. Honey Hives make Energy while you fight.
+Spend Gold on upgrades or merchant stock. Your first wave reward includes
+a chance to unlock a specialist defender.
 
 Select a placed defender to equip gems during preparation or see its sell
-refund. Press **1–9** to pick a defender, **P** to pause, or **Esc** to cancel
-placement. The **?** opens the field guide, and **♫** turns on arcade sounds.
+refund. Use the shortcut on a defender card to pick it, **P** to pause, or
+**Esc** to cancel placement. The **?** opens the field guide, and **♫** turns
+on arcade sounds.
 
 The original click-to-collect demo is still available in the [Energy lab](docs/energy-prototype.md).
 

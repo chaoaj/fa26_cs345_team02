@@ -20,14 +20,18 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
         name: new RegExp("^Lane 1, tile " + col + ":"),
       });
     const balance = page.getByLabel("Energy balance");
-    const attacker = page.getByRole("button", { name: "Select Attacker" });
+    const attacker = page.getByRole("button", {
+      name: "Select " + towers.worm.name,
+    });
     await expect(board).toBeVisible();
     await expect(balance).toHaveText(String(expectedBalance));
     await attacker.click();
     await tile(1).click();
     expectedBalance -= towers.worm.cost;
     await expect(balance).toHaveText(String(expectedBalance));
-    await expect(tile(1)).toHaveAccessibleName("Lane 1, tile 1: Attacker");
+    await expect(tile(1)).toHaveAccessibleName(
+      "Lane 1, tile 1: " + towers.worm.name,
+    );
 
     // A second placement on an occupied tile must leave the wallet alone.
     await attacker.click();
@@ -35,7 +39,9 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
     await expect(page.getByText("That tile is occupied.")).toBeVisible();
     await expect(balance).toHaveText(String(expectedBalance));
 
-    await page.getByRole("button", { name: "Select Economy tower" }).click();
+    await page
+      .getByRole("button", { name: "Select " + towers.butterfly.name })
+      .click();
     await tile(2).click();
     expectedBalance -= towers.butterfly.cost;
     await expect(balance).toHaveText(String(expectedBalance));
@@ -47,7 +53,9 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
       towers.butterfly.production.amount + ENERGY_CONFIG.combatIncome.amount;
     await expect(balance).toHaveText(String(expectedBalance));
 
-    await page.getByRole("button", { name: "Select Blocker" }).click();
+    await page
+      .getByRole("button", { name: "Select " + towers.cocoon.name })
+      .click();
     await tile(3).click();
     expectedBalance -= towers.cocoon.cost;
     await expect(balance).toHaveText(String(expectedBalance));

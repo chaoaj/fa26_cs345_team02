@@ -824,7 +824,22 @@ body {
     inset 0 1px #6d533b;
 }
 
-.game-shell .defender-card[data-role="Economy"],
+.game-shell .defender-card[data-role="Economy"] {
+  background: linear-gradient(100deg, #504227, #333323 80%);
+  border-color: #8c7148;
+  box-shadow:
+    inset 0 -2px #2d281a,
+    inset 0 1px #7a6240;
+}
+
+.game-shell .defender-card[data-role="Multi-lane"] {
+  background: linear-gradient(100deg, #264840, #21352d 80%);
+  border-color: #557b69;
+  box-shadow:
+    inset 0 -2px #1a312b,
+    inset 0 1px #496a5c;
+}
+
 .game-shell .defender-card[data-role="Support"] {
   background: linear-gradient(100deg, #403451, #2d2e37 80%);
   border-color: #675579;
@@ -874,7 +889,18 @@ body {
   box-shadow: inset 0 -3px #614b36;
 }
 
-.defender-card[data-role="Economy"] .portrait,
+.defender-card[data-role="Economy"] .portrait {
+  background: #85663e;
+  border-color: #ba965f;
+  box-shadow: inset 0 -3px #5c452b;
+}
+
+.defender-card[data-role="Multi-lane"] .portrait {
+  background: #416b60;
+  border-color: #84a991;
+  box-shadow: inset 0 -3px #2c5549;
+}
+
 .defender-card[data-role="Support"] .portrait {
   background: #6d5685;
   border-color: #a487b1;

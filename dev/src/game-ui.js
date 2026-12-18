@@ -1,4 +1,4 @@
-import { defenderPortrait } from "./battlefield-art.js";
+import { defenderArt } from "./defender-art.js";
 import { describeTower } from "./field-guide.js";
 import { pixelUrl } from "./pixel-art.js";
 
@@ -9,6 +9,7 @@ const UI_ART = {
   basic: "../images/forest-ruins/moss_slime_portrait.png",
 };
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+export const DEFENDER_KEYS = [..."1234567890-="];
 
 export function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -36,7 +37,7 @@ export function portrait(type, className = "pixel-icon") {
   image.draggable = false;
   image.src = Object.hasOwn(UI_ART, type)
     ? new URL(UI_ART[type], import.meta.url).href
-    : (defenderPortrait(type) ?? pixelUrl(type));
+    : (defenderArt[type] ?? pixelUrl(type));
   return image;
 }
 
@@ -103,8 +104,12 @@ export function defenderCards(run, energy, select) {
     corner.append(portrait("energy"), element("span", "", defender.cost));
     corner.id = "defender-cost-" + type;
     corner.setAttribute("aria-label", defender.cost + " Energy");
-    const hint = element("kbd", "defender-key", index + 1);
-    card.replaceChildren(glyph(type), summary, corner, hint);
+    card.replaceChildren(glyph(type), summary, corner);
+    const shortcut = DEFENDER_KEYS[index];
+    if (shortcut) {
+      card.setAttribute("aria-keyshortcuts", shortcut);
+      card.append(element("kbd", "defender-key", shortcut));
+    }
     summary.id = "defender-info-" + type;
     card.setAttribute("aria-describedby", summary.id + " " + corner.id);
     return card;

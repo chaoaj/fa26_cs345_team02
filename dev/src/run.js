@@ -87,6 +87,9 @@ export function createRun(energy, { random = Math.random } = {}) {
       type,
       health: durability,
       productionMs: 0,
+      energyProduced: 0,
+      damageTaken: 0,
+      shotsFired: 0,
       gems: [],
     });
     return true;
@@ -305,6 +308,7 @@ export function createRun(energy, { random = Math.random } = {}) {
 
   function damageTower(tower, amount) {
     tower.health -= amount;
+    tower.damageTaken += amount;
     if (tower.health <= 0) remove(tower);
   }
 
@@ -320,12 +324,15 @@ export function createRun(energy, { random = Math.random } = {}) {
       if (x > previousX || alien.x > x + tileWidth / 2) continue;
       if (!target || unit.col > target.col) target = unit;
     }
+    alien.blockedBy = target;
     if (!target) return;
     alien.x = Math.min(previousX, positionOf(target).x + tileWidth / 2);
     alien.attackCooldownMs -= deltaMs;
     if (alien.attackCooldownMs <= 0) {
       alien.attackCooldownMs += alien.attackInterval;
       damageTower(target, alien.damage);
+      const thorns = types[target.type].thorns;
+      if (thorns) alien.takeDamage(thorns);
       if (ALIEN_TYPES[alien.type].splash) {
         for (const neighbor of [...units]) {
           if (
@@ -349,9 +356,11 @@ export function createRun(energy, { random = Math.random } = {}) {
       const production = types[unit.type].production;
       if (!production) continue;
       unit.productionMs += deltaMs;
-      amount +=
+      const produced =
         Math.floor(unit.productionMs / production.intervalMs) *
         (production.amount + gemEffect(unit, "income"));
+      unit.energyProduced += produced;
+      amount += produced;
       unit.productionMs %= production.intervalMs;
     }
     if (amount) energy.addEnergy(amount);
@@ -362,7 +371,7 @@ export function createRun(energy, { random = Math.random } = {}) {
     for (const alien of aliens) {
       if (alien.defeated) continue;
       advanceAlien(alien, deltaMs);
-      if (alien.x <= boardX) {
+      if (!alien.defeated && alien.x <= boardX) {
         alien.x = boardX;
         waves.lose();
         return;

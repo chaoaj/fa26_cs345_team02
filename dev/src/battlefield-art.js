@@ -1,12 +1,18 @@
 import { ALIEN_TYPES } from "./aliens.js";
 import { GAME_CONFIG } from "./config.js";
 import {
+  defenderArt,
+  drawDefenseShot,
+  drawDefender,
+  drawHiveWorkers,
+} from "./defender-art.js";
+import {
   creaturePose,
   forestCreatures,
   paintCreature,
 } from "./forest-animations.js";
 import { pixelSprite } from "./pixel-art.js";
-import { TOWER_TYPES } from "./towers.js";
+import { canShootLane } from "./towers.js";
 
 // The camera fits both existing game boards into the same pixel-art viewport.
 // Simulation coordinates still belong to GAME_CONFIG.
@@ -30,11 +36,6 @@ const centerOf = ({ row, col }) => ({
 });
 
 const ASSETS = new URL("../images/", import.meta.url);
-const PORTRAITS = {
-  worm: "worm.png",
-  cocoon: "cocoon.png",
-  butterfly: "butterfly.png",
-};
 
 // Keep props off the playable tiles and away from the lane labels.
 const FOREST_PROPS = [
@@ -44,12 +45,6 @@ const FOREST_PROPS = [
   ["grove_crystal", 553, 290, 16],
   ["grove_crystal", 578, 68, 12],
 ];
-
-export function defenderPortrait(type) {
-  return PORTRAITS[type]
-    ? new URL("bugs/" + PORTRAITS[type], ASSETS).href
-    : null;
-}
 
 export function createBattlefieldArt(p, surface) {
   const sprites = {};
@@ -68,10 +63,6 @@ export function createBattlefieldArt(p, surface) {
     const imagePaths = [
       ["terrain", "background/colony-glade.webp"],
       ["basic", "aliens/alien.gif"],
-      ...Object.entries(TOWER_TYPES).map(([type, value]) => [
-        type,
-        "bugs/" + value.sprite,
-      ]),
     ];
     for (const [name, path] of imagePaths) {
       p.loadImage(
@@ -80,18 +71,20 @@ export function createBattlefieldArt(p, surface) {
           if (name === "terrain") {
             terrain = asset;
             surface.dataset.artwork = "ready";
-          } else if (name === "basic") {
-            if (frozen) asset.pause();
-            basic = asset;
           } else {
             if (frozen) asset.pause();
-            sprites[name] = asset;
+            basic = asset;
           }
         },
         () => {
           if (name === "terrain") surface.dataset.artwork = "fallback";
         },
       );
+    }
+    for (const [type, url] of Object.entries(defenderArt)) {
+      p.loadImage(url, (asset) => {
+        sprites[type] = asset;
+      });
     }
     const forestNames = new Set([
       ...Object.values(forestCreatures).map(({ name }) => name),
@@ -178,9 +171,9 @@ export function createBattlefieldArt(p, surface) {
     );
   }
 
-  function burst(x, y, color, now, label = "") {
+  function burst(x, y, color, now, label = "", labelColor = color) {
     if (reducedMotion.matches) return;
-    effects.push({ x, y, color, now, label });
+    effects.push({ x, y, color, now, label, labelColor });
     if (effects.length > 64) effects.shift();
   }
 
@@ -205,6 +198,7 @@ export function createBattlefieldArt(p, surface) {
         );
       }
       if (effect.label) {
+        p.fill(effect.labelColor);
         p.textFont("Pixelify Sans");
         p.textAlign(p.CENTER, p.CENTER);
         p.textSize(13);
@@ -311,69 +305,130 @@ export function createBattlefieldArt(p, surface) {
     }
   }
 
-  function draw(run, preview, deltaMs) {
-    const paused = run.waves.getPhase() === "paused";
-    const freezeSprites = paused || reducedMotion.matches;
-    if (frozen !== freezeSprites) {
-      frozen = freezeSprites;
-      for (const sprite of [...Object.values(sprites), basic]) {
-        if (frozen) sprite?.pause();
-        else sprite?.play();
-      }
-    }
-    if (!paused) clock += Math.min(50, deltaMs);
-    if (reducedMotion.matches) effects.length = 0;
+  function drawTowers(run, preview, inCombat) {
     const now = clock;
-
-    drawTerrain();
-    drawFallen();
+    const reduced = reducedMotion.matches;
+    const blocked = new Set(run.aliens.map(({ blockedBy }) => blockedBy));
     const nextTowers = new Map();
     for (const tower of run.battlefield.placedUnits) {
       const { x, y } = centerOf(tower);
-      const { durability } = run.types[tower.type];
-      const before = previousTowers.get(tower.id);
-      const fired = before && tower.cooldownMs > before.cooldown;
-      const firedAt = fired ? now : (before?.firedAt ?? -Infinity);
-      nextTowers.set(tower.id, { x, y, firedAt, cooldown: tower.cooldownMs });
-      if (fired) burst(x + 12, y - 3, "#c9f777", now);
-      const recoil = reducedMotion.matches
-        ? 0
-        : Math.max(0, 3 - (now - firedAt) / 40);
+      const spec = run.types[tower.type];
+      const floor = y + 12;
+      const before = previousTowers.get(tower);
+      const fired = tower.shotsFired > (before?.shotsFired ?? 0);
+      const hit = tower.damageTaken > (before?.damageTaken ?? 0);
+      const produced = tower.energyProduced - (before?.energyProduced ?? 0);
+      const motion = {
+        x,
+        y,
+        placedAt: before?.placedAt ?? now,
+        firedAt: fired ? now : (before?.firedAt ?? -Infinity),
+        hitAt: hit ? now : (before?.hitAt ?? -Infinity),
+        shotsFired: tower.shotsFired,
+        damageTaken: tower.damageTaken,
+        energyProduced: tower.energyProduced,
+      };
+      nextTowers.set(tower, motion);
+      const plantSeed = tower.row * 10 + tower.col;
+      const animation = (at, duration) =>
+        reduced ? 0 : Math.max(0, 1 - (now - at) / duration);
+      const brace = spec.role === "Blocking" && blocked.has(tower);
+      const warmup = tower.cooldownMs > 0 && tower.cooldownMs <= 400;
+      const aim =
+        !reduced &&
+        inCombat &&
+        warmup &&
+        run.aliens.some(
+          (alien) =>
+            !alien.defeated &&
+            cameraX(alien.x) > x &&
+            cameraX(alien.x) <= FIELD.x + FIELD.gridWidth &&
+            canShootLane(spec, tower.row, alien.lane),
+        )
+          ? 1 - tower.cooldownMs / 400
+          : 0;
+      const arrival = animation(motion.placedAt, 200);
+      const kick = animation(motion.firedAt, 260);
+      const impact = animation(motion.hitAt, 330);
+
       p.noStroke();
-      p.fill(8, 22, 12, 178);
-      p.ellipse(Math.round(x), Math.round(y + 10), 29, 10);
-      drawSprite(tower.type, sprites[tower.type], x - recoil, y - 2, 36);
-      if (tower.health < durability)
-        bar(x, y - 19, 22, tower.health / durability, "#adf27d");
+      p.fill(8, 22, 12, 148);
+      p.ellipse(Math.round(x), Math.round(floor - 1), 29, 8);
+      drawDefender(
+        p,
+        tower.type,
+        sprites[tower.type],
+        x,
+        floor - 12 * arrival ** 2,
+        {
+          breathe:
+            reduced || spec.production ? 0 : Math.sin(now / 240 + plantSeed),
+          brace: brace ? 1 : 0,
+          kick,
+          impact,
+          aim,
+        },
+      );
+      if (tower.type === "butterfly" && !reduced)
+        drawHiveWorkers(p, x, floor, now, inCombat, plantSeed);
+      if (spec.production && inCombat)
+        bar(
+          x,
+          floor + 3,
+          16,
+          tower.productionMs / spec.production.intervalMs,
+          "#fbd070",
+        );
+      if (fired)
+        burst(
+          x + 17,
+          y - 5,
+          tower.type === "lantern" ? "#a2fad7" : "#e9fca3",
+          now,
+        );
+      if (hit) burst(x + 14, y, spec.thorns ? "#ffaecc" : "#f2bb83", now);
+      if (produced) burst(x, y - 10, "#ffe184", now, "+" + produced, "#dffba8");
+      if (tower.health < spec.durability)
+        bar(x, y - 19, 22, tower.health / spec.durability, "#adf27d");
       if (tower.gems.length) {
         p.fill("#d5b1ff");
         p.rect(Math.round(x + 9), Math.round(y + 8), 3, 3);
       }
     }
-    for (const [id, { x, y }] of previousTowers) {
-      if (!nextTowers.has(id)) burst(x, y, "#f2a770", now);
+    for (const [tower, { x, y }] of previousTowers) {
+      if (!nextTowers.has(tower)) burst(x, y, "#f2a770", now);
     }
     previousTowers = nextTowers;
 
     if (preview) {
       const { x, y } = centerOf(preview);
       p.drawingContext.globalAlpha = 0.65;
-      drawSprite(preview.type, sprites[preview.type], x, y - 2, 34);
+      drawDefender(p, preview.type, sprites[preview.type], x, y + 12);
       p.drawingContext.globalAlpha = 1;
     }
+  }
 
-    for (const shot of run.projectiles) {
-      const x = Math.round(cameraX(shot.x));
-      const y = Math.round(cameraY(shot.y)) - 3;
-      p.noStroke();
-      p.fill(200, 236, 92, 120);
-      p.rect(x - 7, y, 7, 2);
-      p.fill(shot.slowMs ? "#bce4fc" : "#eafd9a");
-      p.rect(x, y - 1, shot.splash ? 7 : 4, shot.splash ? 5 : 3);
+  function draw(run, preview, deltaMs) {
+    const phase = run.waves.getPhase();
+    const paused = phase === "paused";
+    const reduced = reducedMotion.matches;
+    const freezeSprites = paused || reduced;
+    if (frozen !== freezeSprites) {
+      frozen = freezeSprites;
+      if (frozen) basic?.pause();
+      else basic?.play();
     }
+    if (!paused) clock += Math.min(50, deltaMs);
+    if (reduced) effects.length = 0;
 
+    drawTerrain();
+    drawFallen();
+    drawTowers(run, preview, phase === "combat" || paused);
+
+    for (const shot of run.projectiles)
+      drawDefenseShot(p, shot, cameraX, cameraY, clock, reduced);
     drawAliens(run, paused);
-    drawEffects(now);
+    drawEffects(clock);
   }
 
   return {

@@ -69,6 +69,9 @@ test("pause holds a pending spawn, a shot, contact damage and both income timers
   run.update(4999 - secondSpawn);
   expect(wallet.getBalance()).toBe(280);
   run.update(1);
+  expect(run.battlefield.placedUnits[2].energyProduced).toBe(
+    run.types.butterfly.production.amount,
+  );
   expect(wallet.getBalance()).toBe(
     280 +
       ENERGY_CONFIG.combatIncome.amount +
@@ -196,7 +199,9 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
   const energy = page.getByLabel("Energy balance");
   const status = page.locator(".battle-status");
   const decisions = page.getByRole("dialog", { name: "Run decisions" });
-  const buy = page.getByRole("button", { name: "Upgrade Attacker" });
+  const buy = page.getByRole("button", {
+    name: "Upgrade " + TOWER_TYPES.worm.name,
+  });
   const place = async (row, col, name) => {
     await page
       .getByRole("button", { name: "Select " + name, exact: true })
@@ -207,8 +212,9 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
     await page.clock.fastForward(GAME_CONFIG.placementCooldownMs + 40);
   };
   for (let row = 0; row < GAME_CONFIG.rows; row++) {
-    for (let col = 0; col < 5; col++) await place(row, col, "Attacker");
-    await place(row, 5, "Economy tower");
+    for (let col = 0; col < 5; col++)
+      await place(row, col, TOWER_TYPES.worm.name);
+    await place(row, 5, TOWER_TYPES.butterfly.name);
   }
   const initialEnergy = String(
     ENERGY_CONFIG.initialEnergy -
@@ -230,7 +236,7 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
   await expect(gold).toHaveText("60");
   await decisions
     .getByRole("button")
-    .filter({ hasNotText: "Attacker level" })
+    .filter({ hasNotText: TOWER_TYPES.worm.name + " level" })
     .first()
     .click();
   await expect(status).toContainText("Wave 2/3 · Preparation");
@@ -239,7 +245,7 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
   await buy.click();
   await buy.click();
   await expect(
-    page.getByText("Attacker · Level 3", { exact: true }),
+    page.getByText(TOWER_TYPES.worm.name + " · Level 3", { exact: true }),
   ).toBeVisible();
   for (let n = 2; n <= 15; n++) {
     await expect(status).toHaveText(

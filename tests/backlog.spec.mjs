@@ -1,14 +1,17 @@
 import { test, expect } from "@playwright/test";
+import { newAlien } from "../src/aliens.js";
 import { ENERGY_CONFIG, GAME_CONFIG } from "../src/config.js";
 import { createEnergySystem } from "../src/energy.js";
+import { newProjectile, updateProjectiles } from "../src/projectiles.js";
 import { GEMS } from "../src/rewards.js";
 import { createRun } from "../src/run.js";
 import { enemiesForWave } from "../src/waves.js";
 
-function startRun() {
+function startRun(fixedRandom) {
   let seed = 12;
-  const random = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  const random =
+    fixedRandom ??
+    (() => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
   const wallet = createEnergySystem(ENERGY_CONFIG);
   return { run: createRun(wallet, { random }), wallet };
 }
@@ -72,6 +75,69 @@ test("merchant purchases and boss rewards preserve eligible unlocks", () => {
     expect(run.chooseReward(reward)).toBe(false);
   }
   expect(new Set(bosses).size).toBe(4);
+});
+
+test("a thorn hits each of the first three enemies once across its lane", () => {
+  const lives = [140, 170, 195, 215].map((x) => newAlien("basic", 0, x, 0, 6));
+  const otherLane = newAlien("basic", 1, 150, 0, 6);
+  const aliens = [...lives].reverse().concat(otherLane);
+  const projectiles = [
+    newProjectile({ lane: 0, x: 100, y: 0, damage: 2, speed: 8, hits: 3 }),
+  ];
+  updateProjectiles(projectiles, aliens, 50, 400);
+  expect(lives.map((alien) => alien.health)).toEqual([6, 8, 8, 8]);
+  updateProjectiles(projectiles, aliens, 16, 400);
+  expect(lives[0].health).toBe(6);
+  updateProjectiles(projectiles, aliens, 200, 400);
+  expect(lives.map((alien) => alien.health)).toEqual([6, 6, 6, 8]);
+  expect(otherLane.health).toBe(8);
+  expect(projectiles).toHaveLength(0);
+});
+
+test("a first-wave Firefly Lantern unlock can shoot neighboring lanes without a target in its own", () => {
+  const { run } = startRun(() => 0.5);
+  clearWave(run);
+  const lantern = run.rewards[0];
+  expect(lantern.key).toBe("lantern");
+  expect(run.chooseReward(lantern)).toBe(true);
+  expect(run.place("lantern", 2, 2)).toBe(true);
+  expect(run.startWave()).toBe(true);
+  run.aliens.length = 0;
+  for (const row of [0, 1, 2, 3, 4]) {
+    const { x, y } = run.positionOf({ row, col: row === 2 ? 0 : 6 });
+    run.aliens.push(newAlien("basic", row, x, y));
+  }
+  run.battlefield.placedUnits[0].cooldownMs = 100;
+  run.update(100);
+  expect(run.projectiles.map((shot) => shot.lane)).toEqual([1, 3]);
+  const { y } = run.positionOf({ row: 2, col: 2 });
+  expect(run.projectiles.every((shot) => shot.originY === y)).toBe(true);
+});
+
+test("a Bramble Guard retaliates on contact hits and earns one kill reward", () => {
+  const { run, wallet } = startRun(() => 0.9);
+  clearWave(run);
+  const bramble = run.rewards[0];
+  expect(bramble.key).toBe("bramble");
+  expect(run.chooseReward(bramble)).toBe(true);
+  expect(run.place("bramble", 0, 9)).toBe(true);
+  expect(run.startWave()).toBe(true);
+  const guard = run.battlefield.placedUnits[0];
+  const { x, y } = run.positionOf(guard);
+  const alien = newAlien("basic", 0, x + 8, y, 2);
+  run.aliens.splice(0, run.aliens.length, alien);
+  const gold = wallet.getGold();
+  run.update(100);
+  expect(alien.health).toBe(2);
+  expect(guard.health).toBe(run.types.bramble.durability - 1);
+  run.update(alien.attackCooldownMs - 1);
+  expect(alien.health).toBe(2);
+  expect(wallet.getGold()).toBe(gold);
+  run.update(1);
+  expect(alien.defeated).toBe(true);
+  expect(wallet.getGold()).toBe(gold + alien.goldReward);
+  run.update(100);
+  expect(wallet.getGold()).toBe(gold + alien.goldReward);
 });
 
 test("gem identity survives removal, sale, and destruction without duplication", () => {

@@ -4,6 +4,7 @@ import { GAME_CONFIG } from "./config.js";
 import { describeWave } from "./field-guide.js";
 import {
   action,
+  DEFENDER_KEYS,
   defenderCards,
   element,
   gemWorkshop,
@@ -12,6 +13,7 @@ import {
   updateBalance,
   upgradeCards,
 } from "./game-ui.js";
+import { canShootLane } from "./towers.js";
 import { STAGE_COUNT, WAVES_PER_STAGE } from "./waves.js";
 
 const PANELS = {
@@ -96,7 +98,7 @@ function markup() {
         <section class="lane-tools" aria-labelledby="coverage-title">
           <h3 id="coverage-title">Lane coverage</h3>
           <div class="coverage-lanes"></div>
-          <p class="coverage-caption">Shooters in each lane</p>
+          <p class="coverage-caption">Shooters covering each lane</p>
         </section>
         <footer class="workbench-footer">
           <p class="field-feedback" aria-live="polite">Pick a defender, then an open tile.</p>
@@ -105,7 +107,7 @@ function markup() {
       </aside>
     </div>
     <footer class="game-footer">
-      <span><kbd>1</kbd>–<kbd>9</kbd> Pick defender <kbd>P</kbd> Pause <kbd>Esc</kbd> Cancel</span>
+      <span><kbd>1</kbd>–<kbd>0</kbd> Quick pick <kbd>P</kbd> Pause <kbd>Esc</kbd> Cancel</span>
       <span><i></i> Protect the colony</span>
     </footer>
     <dialog class="game-dialog" aria-label="Run decisions"></dialog>`;
@@ -429,8 +431,9 @@ export function createRunView(initialRun, energy, controls) {
       }
       return;
     }
-    if (/^[1-9]$/.test(event.key)) {
-      const type = Object.keys(run.types)[Number(event.key) - 1];
+    const shortcut = DEFENDER_KEYS.indexOf(event.key);
+    if (shortcut >= 0) {
+      const type = Object.keys(run.types)[shortcut];
       if (type) {
         event.preventDefault();
         select(type, true);
@@ -500,7 +503,9 @@ export function createRunView(initialRun, energy, controls) {
   function renderCoverage() {
     const shooters = Array(rows).fill(0);
     for (const tower of run.battlefield.placedUnits) {
-      if (run.types[tower.type].projectileFireRate) shooters[tower.row]++;
+      const type = run.types[tower.type];
+      for (let row = 0; row < rows; row++)
+        if (canShootLane(type, tower.row, row)) shooters[row]++;
     }
     coverage.forEach(({ target, count }, row) => {
       const value = shooters[row];
@@ -601,7 +606,7 @@ export function createRunView(initialRun, energy, controls) {
       for (const [heading, detail] of [
         [
           "Build your line",
-          "Choose a defender and an empty tile. Energy pays for defenders.",
+          "Choose a defender and an empty tile. Energy pays for defenders. Honey Hives gather Energy during combat.",
         ],
         [
           "Start combat",

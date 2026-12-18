@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { ALIEN_TYPES } from "../src/aliens.js";
 import { GAME_CONFIG } from "../src/config.js";
+import { TOWER_TYPES } from "../src/towers.js";
 
 test("a base breach immediately ends the run and locks game controls", async ({
   page,
@@ -28,7 +29,9 @@ test("a base breach immediately ends the run and locks game controls", async ({
   await expect(startWave).toBeEnabled();
   await startWave.click();
 
-  await page.getByRole("button", { name: "Select Attacker" }).click();
+  await page
+    .getByRole("button", { name: "Select " + TOWER_TYPES.worm.name })
+    .click();
   const pixelsPerSecond = ALIEN_TYPES.basic.speed * 60;
   const breachMs = ((GAME_CONFIG.boardWidth + 35) / pixelsPerSecond) * 1000;
   await page.clock.fastForward(Math.ceil(breachMs) + 100);

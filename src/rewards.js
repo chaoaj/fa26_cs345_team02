@@ -153,8 +153,13 @@ export function createOffers({
       : []),
   ];
   const offers = [];
-  if (milestoneReward) {
-    const guaranteed = draw(unlocks, random);
+  const openingReward =
+    !shop && wave === 1 && unlocks.length > guaranteesRemaining;
+  if (milestoneReward || openingReward) {
+    const candidates = milestoneReward
+      ? unlocks
+      : unlocks.filter(({ key }) => UNLOCKABLE_TOWERS[key].openingReward);
+    const guaranteed = draw(candidates, random);
     if (guaranteed) {
       offers.push(guaranteed);
       const index = pool.indexOf(guaranteed);

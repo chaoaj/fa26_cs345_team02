@@ -17,24 +17,28 @@ test("the keyboard can choose a defender and target a tile", async ({
   await expect(emptyNext).toHaveAttribute("data-target", "ready");
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Lane 1, tile 2: Attacker" }),
+    page.getByRole("button", {
+      name: "Lane 1, tile 2: " + TOWER_TYPES.worm.name,
+    }),
   ).toBeFocused();
   await expect(page.getByLabel("Energy balance")).toHaveText(
     String(ENERGY_CONFIG.initialEnergy - TOWER_TYPES.worm.cost),
   );
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("button", { name: "Select Attacker" }),
+    page.getByRole("button", { name: "Select " + TOWER_TYPES.worm.name }),
   ).toHaveAttribute("aria-pressed", "false");
 });
 
-test("forest sprites move in combat and hold their pose when paused", async ({
+test("forest enemies and hive workers stop animating while paused", async ({
   page,
 }) => {
   await page.clock.install();
   const sprite = page.waitForResponse("**/images/forest-ruins/moss_slime.png");
+  const hiveArt = page.waitForResponse("**/images/defenders/honey-hive.png");
   await page.goto("/");
   expect((await sprite).ok()).toBe(true);
+  expect((await hiveArt).ok()).toBe(true);
   await expect(page.locator(".battle-surface")).toHaveAttribute(
     "data-artwork",
     "ready",
@@ -42,6 +46,10 @@ test("forest sprites move in combat and hold their pose when paused", async ({
 
   const canvas = page.locator("canvas");
   const frame = () => canvas.evaluate((element) => element.toDataURL());
+  await page
+    .getByRole("button", { name: "Select " + TOWER_TYPES.butterfly.name })
+    .click();
+  await page.getByRole("button", { name: "Lane 3, tile 2: empty" }).click();
   await page.getByRole("button", { name: "Start Wave" }).click();
   await page.clock.fastForward(5800);
   const moving = await frame();
@@ -79,11 +87,14 @@ test.describe("mobile game controls", () => {
     const before = ENERGY_CONFIG.initialEnergy;
     const cost = TOWER_TYPES.cocoon.cost;
     const refund = Math.floor(cost / 2);
-    await page.getByRole("button", { name: "Select Blocker" }).tap();
+    const blocker = TOWER_TYPES.cocoon.name;
+    await page.getByRole("button", { name: "Select " + blocker }).tap();
     await page.getByRole("button", { name: "Lane 2, tile 3: empty" }).tap();
     await expect(balance).toHaveText(String(before - cost));
     await page.getByRole("button", { name: "Sell", exact: true }).tap();
-    await page.getByRole("button", { name: "Lane 2, tile 3: Blocker" }).tap();
+    await page
+      .getByRole("button", { name: "Lane 2, tile 3: " + blocker })
+      .tap();
     const sell = page.getByRole("button", {
       name: "Sell for " + refund + " Energy",
     });

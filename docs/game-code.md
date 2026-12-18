@@ -103,8 +103,19 @@ and attack cooldowns from the running game to choose the pose.
 Animation and button feedback take inspiration from Pixel Frog’s
 [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords).
 
-The team’s starting defender sprites are still in use. The bundled Pixelify
-Sans and DM Sans fonts include their licenses under `fonts/` and `dev/fonts/`.
+The six sprites in `images/defenders/` and `dev/images/defenders/` were
+created for this project with the built-in image tool. The Seed Spitter
+winds up and recoils, the Bark Beetle braces, and the Honey Hive shows
+workers bringing in honey as Energy. The three new specialists can appear
+in rewards and at the merchant. The first wave offers one specialist so
+players can try a new tactic early.
+
+`towers.js` defines the roster and stats, `projectiles.js` handles lane
+targeting and piercing shots, and `defender-art.js` draws the sprites and
+projectile effects. Separate production and combat roles take inspiration
+from [The King Is Watching](https://store.steampowered.com/app/2753900/The_King_is_Watching/).
+The bundled Pixelify Sans and DM Sans fonts include their licenses under
+`fonts/` and `dev/fonts/`.
 
 The new backdrop lives at `images/background/colony-glade.webp` and
 `dev/images/background/colony-glade.webp`. It was generated with the built-in

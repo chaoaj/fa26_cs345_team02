@@ -3,11 +3,12 @@ import { createEnergySystem } from "../src/energy.js";
 import { createRun } from "../src/run.js";
 import { ENERGY_CONFIG, GAME_CONFIG } from "../src/config.js";
 import { ALIEN_TYPES } from "../src/aliens.js";
-import { UPGRADE_COSTS } from "../src/towers.js";
+import { enemiesForWave } from "../src/waves.js";
+import { TOWER_TYPES, UPGRADE_COSTS } from "../src/towers.js";
 
 function setup() {
   const wallet = createEnergySystem(ENERGY_CONFIG);
-  return { wallet, run: createRun(wallet) };
+  return { wallet, run: createRun(wallet, { random: () => 0 }) };
 }
 
 test("blockers stop aliens, lose health, free the tile on destruction, and give no refund", () => {
@@ -37,7 +38,7 @@ test("pause holds a pending spawn, a shot, contact damage and both income timers
   run.place("cocoon", 0, 9);
   run.place("butterfly", 1, 0);
   run.update(60000);
-  expect(wallet.getBalance()).toBe(285);
+  expect(wallet.getBalance()).toBe(280);
   run.startWave();
   run.aliens[0].x = GAME_CONFIG.boardX + GAME_CONFIG.boardWidth;
   run.battlefield.placedUnits[0].cooldownMs = 0;
@@ -60,15 +61,16 @@ test("pause holds a pending spawn, a shot, contact damage and both income timers
     expect(snapshot()).toBe(before);
     run.waves.togglePause();
   }
-  run.update(349);
+  const secondSpawn = run.waves.getFormation()[1].atMs;
+  run.update(secondSpawn - 101);
   expect(run.aliens).toHaveLength(1);
   run.update(1);
   expect(run.aliens).toHaveLength(2);
-  run.update(4549);
-  expect(wallet.getBalance()).toBe(285);
+  run.update(4999 - secondSpawn);
+  expect(wallet.getBalance()).toBe(280);
   run.update(1);
   expect(wallet.getBalance()).toBe(
-    285 +
+    280 +
       ENERGY_CONFIG.combatIncome.amount +
       run.types.butterfly.production.amount,
   );
@@ -91,28 +93,33 @@ test("every scheduled enemy and the final summon must die; each clear pays once 
     expect(run.waves.getPhase()).toBe("combat");
     expect(run.aliens).toHaveLength(0);
     expect(wallet.getGold()).toBe(expectedGold + ALIEN_TYPES.basic.goldReward);
-    run.update(3000);
-    const milestone = n === 15 ? "finalBoss" : "elite";
-    expect(run.aliens.some((alien) => alien.type === milestone)).toBe(
+    expectedGold += ALIEN_TYPES.basic.goldReward;
+    const formation = run.waves.getFormation();
+    expect(formation.some(({ type }) => ALIEN_TYPES[type].boss)).toBe(
       n % 3 === 0,
     );
-    for (const alien of run.aliens) alien.takeDamage(alien.maxHealth);
-    run.update(1);
-    expectedGold += GAME_CONFIG.rows * ALIEN_TYPES.basic.goldReward;
-    if (n % 3 === 0) expectedGold += ALIEN_TYPES[milestone].goldReward;
-    if (n === 15) {
-      expect(run.waves.getPhase()).toBe("combat");
-      expect(wallet.getGold()).toBe(expectedGold);
-      run.update(999);
-      expect(run.aliens).toHaveLength(0);
-      run.update(1);
-      expect(run.aliens).toHaveLength(1);
-      run.aliens[0].takeDamage(100);
-      run.update(1);
-      expectedGold += ALIEN_TYPES.basic.goldReward;
+    expect(formation).toEqual(enemiesForWave(n, GAME_CONFIG.rows, () => 0));
+    while (run.waves.getPendingCount() || run.aliens.length) {
+      for (const alien of run.aliens) {
+        alien.takeDamage(
+          alien.maxHealth + (ALIEN_TYPES[alien.type].armor ?? 0),
+        );
+        expectedGold += ALIEN_TYPES[alien.type].goldReward;
+      }
+      run.update(100);
     }
     expectedGold += ENERGY_CONFIG.waveGold;
-    expect(run.waves.getPhase()).toBe(n === 15 ? "victory" : "preparation");
+    expect(run.waves.getPhase()).toBe(n === 15 ? "victory" : "rewards");
+    expect(run.stats.wavesSurvived).toBe(n);
+    if (n < 15) {
+      expect(run.rewards).toHaveLength(3);
+      const supply = run.rewards.find(({ kind }) => kind === "energy");
+      const option =
+        supply ??
+        run.rewards.find(({ kind }) => kind !== "gold" && kind !== "passive");
+      expect(run.chooseReward(option)).toBe(true);
+      expect(run.chooseReward(option)).toBe(false);
+    }
     expect(wallet.getGold()).toBe(expectedGold);
     expect(run.battlefield.placedUnits[0]).toBe(tower);
     expect(tower.health).toBe(run.types.cocoon.durability);
@@ -142,6 +149,7 @@ test("upgrades use Gold only in preparation and affect existing and future copie
     expect(run.upgrade(type, offer.level)).toBe(true);
     expect(run.upgrade(type, offer.level)).toBe(false);
     expect(run.types[type]).toEqual(offer.stats);
+    run.update(GAME_CONFIG.placementCooldownMs);
     run.place(type, row, 1);
     const copies = run.battlefield.placedUnits.filter(
       (unit) => unit.type === type,
@@ -171,7 +179,7 @@ test("upgrades use Gold only in preparation and affect existing and future copie
   ]);
   run.update(5000 - run.types.worm.projectileFireRate.intervalMs);
   expect(wallet.getBalance()).toBe(
-    270 +
+    260 +
       ENERGY_CONFIG.combatIncome.amount +
       2 * run.types.butterfly.production.amount,
   );
@@ -196,18 +204,30 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
       }),
     )
     .toBe(215);
-  for (let row = 0; row < GAME_CONFIG.rows; row++) {
-    await canvas.click({ position: { x: 90, y: 160 } });
+  const place = async (row, col, sidebarY) => {
+    await canvas.click({ position: { x: 90, y: sidebarY } });
     await canvas.click({
       position: {
-        x: GAME_CONFIG.boardX + GAME_CONFIG.boardWidth / GAME_CONFIG.cols / 2,
+        x:
+          GAME_CONFIG.boardX +
+          ((col + 0.5) * GAME_CONFIG.boardWidth) / GAME_CONFIG.cols,
         y:
           GAME_CONFIG.boardY +
           ((row + 0.5) * GAME_CONFIG.boardHeight) / GAME_CONFIG.rows,
       },
     });
+    await page.clock.fastForward(GAME_CONFIG.placementCooldownMs + 40);
+  };
+  for (let row = 0; row < GAME_CONFIG.rows; row++) {
+    for (let col = 0; col < 5; col++) await place(row, col, 160);
+    await place(row, 5, 390);
   }
-  await expect(energy).toHaveText("275");
+  const initialEnergy = String(
+    ENERGY_CONFIG.initialEnergy -
+      25 * TOWER_TYPES.worm.cost -
+      5 * TOWER_TYPES.butterfly.cost,
+  );
+  await expect(energy).toHaveText(initialEnergy);
   await page.getByText("Tower upgrades", { exact: true }).click();
   const buy = page.getByRole("button", { name: "Upgrade Attacker" });
   await expect(buy).toBeDisabled();
@@ -216,29 +236,51 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
   await page.clock.fastForward(60000);
   await expect(status).toContainText("Paused");
   await expect(gold).toHaveText("0");
-  await expect(energy).toHaveText("275");
-  await page.getByRole("button", { name: "Resume" }).click();
-  await page.clock.fastForward(20000);
+  await expect(energy).toHaveText(initialEnergy);
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.clock.fastForward(120000);
+  const rewards = page.getByRole("region", { name: "Run decisions" });
+  await expect(rewards.getByRole("button")).toHaveCount(3);
+  await expect(gold).toHaveText("60");
+  await rewards
+    .getByRole("button")
+    .filter({ hasNotText: "Attacker level" })
+    .first()
+    .click();
   await expect(status).toContainText("Wave 2/3 · Preparation");
-  await expect(gold).toHaveText("35");
   await expect(buy.locator("..")).toContainText("2 damage");
   await expect(buy).toHaveText("Level 2 · 15 Gold");
   await buy.click();
-  await expect(gold).toHaveText("20");
-  await expect(buy.locator("..")).toContainText("Attacker · Level 2");
-  await start.click();
-  await expect(buy).toBeDisabled();
-  await page.clock.fastForward(20000);
-  await expect(status).toContainText("Wave 3/3 · Preparation");
-  await expect(gold).toHaveText("55");
-  for (let n = 3; n <= 15; n++) {
+  await buy.click();
+  await expect(buy.locator("..")).toContainText("Attacker · Level 3");
+  for (let n = 2; n <= 15; n++) {
     await expect(status).toHaveText(
       `Stage ${Math.ceil(n / 3)}/5 · Wave ${((n - 1) % 3) + 1}/3 · Preparation`,
     );
+    if (n === 3) {
+      await expect(page.getByText(/Bulwark — Absorbs/)).toBeVisible();
+      await page.getByRole("button", { name: "Visit merchant" }).click();
+      const supply = rewards.getByRole("button", {
+        name: "Energy cache · 7 Gold",
+      });
+      await expect(supply).toBeEnabled();
+      await supply.click();
+      await expect(supply).toHaveCount(0);
+      await rewards.getByRole("button", { name: "Leave shop" }).click();
+    }
     await start.click();
-    await page.clock.fastForward(120000);
+    await expect(buy).toBeDisabled();
+    await page.clock.fastForward(180000);
+    if (n < 15) {
+      await expect(rewards.getByRole("button")).toHaveCount(3);
+      await rewards.getByRole("button").first().click();
+    }
   }
   await expect(status).toContainText("Run complete!");
   await expect(start).toBeDisabled();
-  await expect(gold).toHaveText("695");
+  await expect(rewards).toContainText("Waves survived: 15");
+  await rewards.getByRole("button", { name: "New Run" }).click();
+  await expect(status).toContainText("Stage 1/5 · Wave 1/3 · Preparation");
+  await expect(energy).toHaveText("300");
+  await expect(gold).toHaveText("0");
 });

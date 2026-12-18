@@ -4,7 +4,7 @@
 const FRAME_MS = 1000 / 60;
 const HIT_RADIUS = 22;
 
-export function newProjectile({ lane, x, y, damage, speed }) {
+export function newProjectile({ lane, x, y, damage, speed, splash, slowMs }) {
   return {
     lane,
     x,
@@ -12,6 +12,8 @@ export function newProjectile({ lane, x, y, damage, speed }) {
     prevX: x,
     damage,
     speed,
+    splash,
+    slowMs,
     spent: false,
 
     update(deltaTime) {
@@ -32,10 +34,11 @@ export function tickAttackers({
   deltaTime,
   positionOf,
   rightEdge,
+  towerStats = (unit) => towerTypes[unit.type],
 }) {
   const fired = [];
   for (const unit of units) {
-    const type = towerTypes[unit.type];
+    const type = towerStats(unit);
     const intervalMs = type?.projectileFireRate?.intervalMs;
     if (!intervalMs) continue; // not an attacker
 
@@ -60,6 +63,8 @@ export function tickAttackers({
         y,
         damage: type.projectileDamage,
         speed: type.projectileSpeed,
+        splash: type.splash,
+        slowMs: type.slowMs,
       }),
     );
     unit.cooldownMs = intervalMs;
@@ -86,6 +91,19 @@ export function updateProjectiles(projectiles, aliens, deltaTime, rightEdge) {
 
     if (target) {
       target.takeDamage(projectile.damage);
+      target.slowMs = Math.max(target.slowMs, projectile.slowMs ?? 0);
+      if (projectile.splash) {
+        for (const alien of aliens) {
+          if (
+            alien === target ||
+            alien.defeated ||
+            Math.abs(alien.lane - target.lane) > 1
+          )
+            continue;
+          if (Math.abs(alien.x - target.x) <= projectile.splash)
+            alien.takeDamage(projectile.damage);
+        }
+      }
       projectile.spent = true;
     } else if (projectile.x > rightEdge) {
       projectile.spent = true;

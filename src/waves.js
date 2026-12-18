@@ -1,39 +1,125 @@
 // Manual wave progression: five stages of three waves.
-export const STAGE_COUNT = 5;
+
+export const WAVE_PLAN = [
+  // Stage 1
+  [
+    { basic: 10, elite: 0, boss: 0, seconds: 15 },
+    { basic: 15, elite: 1, boss: 0, seconds: 20 },
+    { basic: 30, elite: 5, boss: 1, seconds: 30 },
+  ],
+  // Stage 2
+  [
+    { basic: 25, elite: 3, boss: 0, seconds: 35 },
+    { basic: 35, elite: 6, boss: 0, seconds: 45 },
+    { basic: 45, elite: 10, boss: 1, seconds: 55 },
+  ],
+  // Stage 3
+  [
+    { basic: 40, elite: 8, boss: 0, seconds: 55 },
+    { basic: 50, elite: 12, boss: 0, seconds: 65 },
+    { basic: 60, elite: 18, boss: 2, seconds: 75 },
+  ],
+  // Stage 4
+  [
+    { basic: 55, elite: 14, boss: 0, seconds: 70 },
+    { basic: 65, elite: 20, boss: 1, seconds: 80 },
+    { basic: 75, elite: 26, boss: 2, seconds: 90 },
+  ],
+  // Stage 5
+  [
+    { basic: 70, elite: 22, boss: 0, seconds: 85 },
+    { basic: 80, elite: 30, boss: 1, seconds: 90 },
+    { basic: 90, elite: 40, boss: "everyLane", seconds: 90 },
+  ],
+];
+
+export const STAGE_COUNT = WAVE_PLAN.length;
 export const WAVES_PER_STAGE = 3;
 export const TOTAL_WAVES = STAGE_COUNT * WAVES_PER_STAGE;
-const SPAWN_SPACING_MS = 450;
 
-export function enemiesForWave(waveNumber, laneCount) {
-  const enemies = [];
-  for (let lane = 0; lane < laneCount; lane++) {
-    enemies.push({ type: "basic", lane, atMs: lane * SPAWN_SPACING_MS });
+// Every alien gets tougher after stage 1.
+export function stageScaling(stage) {
+  const step = Math.max(0, stage - 1);
+  return {
+    health: 1 + 0.5 * step,
+    damage: 1 + 0.25 * step,
+    speed: 1 + 0.1 * step,
+  };
+}
+
+const BOSSES = ["bulwark", "driller", "brood", "rampager", "finalBoss"];
+
+function pickLane(lanes, laneCount, random) {
+  if (!lanes.length) {
+    for (let lane = 0; lane < laneCount; lane++) lanes.push(lane);
   }
-  if (waveNumber % WAVES_PER_STAGE === 0) {
-    enemies.push({
-      type: waveNumber === TOTAL_WAVES ? "finalBoss" : "elite",
-      lane: Math.floor(laneCount / 2),
-      atMs: laneCount * SPAWN_SPACING_MS,
-    });
+  return lanes.splice(Math.floor(random() * lanes.length), 1)[0];
+}
+
+function regularTypes(basic, elite, stage) {
+  const total = basic + elite;
+  const types = [];
+  let placedElites = 0;
+  for (let i = 0; i < total; i++) {
+    const elitesDue = Math.floor(((i + 1) * elite) / total);
+    if (elitesDue > placedElites) {
+      types.push("elite");
+      placedElites++;
+    } else if (stage >= 4 && i % 9 === 4) types.push("summoner");
+    else if (stage >= 3 && i % 5 === 2) types.push("armored");
+    else if (stage >= 2 && i % 4 === 1) types.push("runner");
+    else types.push("basic");
+  }
+  return types;
+}
+
+export function enemiesForWave(waveNumber, laneCount, random = Math.random) {
+  const stage = Math.ceil(waveNumber / WAVES_PER_STAGE);
+  const wave = ((waveNumber - 1) % WAVES_PER_STAGE) + 1;
+  const plan = WAVE_PLAN[stage - 1][wave - 1];
+  const everyLane = plan.boss === "everyLane";
+  const bossCount = everyLane ? 0 : plan.boss;
+
+  const types = regularTypes(plan.basic, plan.elite, stage);
+  const boss = wave === WAVES_PER_STAGE ? BOSSES[stage - 1] : "elite";
+  for (let i = 0; i < bossCount; i++) types.push(boss);
+
+  const windowMs = plan.seconds * 1000;
+  const intervalMs = types.length > 1 ? windowMs / (types.length - 1) : 0;
+  const enemies = [];
+  const lanes = [];
+  types.forEach((type, i) => {
+    const lane = pickLane(lanes, laneCount, random);
+    enemies.push({ type, lane, atMs: Math.round(i * intervalMs) });
+  });
+
+  if (everyLane) {
+    const atMs = windowMs + 2000;
+    for (let l = 0; l < laneCount; l++)
+      enemies.push({ type: "finalBoss", lane: l, atMs });
   }
   return enemies;
 }
 
-export function createWaveSystem() {
+export function createWaveSystem({ laneCount = 5, random = Math.random } = {}) {
   let waveNumber = 1;
   let phase = "preparation";
   let elapsedMs = 0;
   let pending = [];
+  let formation = enemiesForWave(waveNumber, laneCount, random);
 
   return {
     getStage: () => Math.ceil(waveNumber / WAVES_PER_STAGE),
     getWave: () => ((waveNumber - 1) % WAVES_PER_STAGE) + 1,
+    getWaveNumber: () => waveNumber,
     getPhase: () => phase,
+    getPendingCount: () => pending.length,
+    getFormation: () => formation.map((spawn) => ({ ...spawn })),
 
-    startWave(laneCount) {
+    startWave() {
       if (phase !== "preparation") return false;
       elapsedMs = 0;
-      pending = enemiesForWave(waveNumber, laneCount);
+      pending = [...formation];
       phase = "combat";
       return true;
     },
@@ -47,9 +133,8 @@ export function createWaveSystem() {
       return due;
     },
 
-    queueSummon(lane) {
-      // The final boss calls one last basic alien as it falls.
-      pending.push({ type: "basic", lane, atMs: elapsedMs + 1000 });
+    queueSummon(lane, type = "basic") {
+      pending.push({ type, lane, atMs: elapsedMs + 1000 });
       pending.sort((a, b) => a.atMs - b.atMs);
     },
 
@@ -66,10 +151,15 @@ export function createWaveSystem() {
       if (phase !== "combat" || pending.length || liveEnemies.length)
         return false;
       if (waveNumber === TOTAL_WAVES) phase = "victory";
-      else {
-        waveNumber++;
-        phase = "preparation";
-      }
+      else phase = "rewards";
+      return true;
+    },
+
+    advanceAfterReward() {
+      if (phase !== "rewards") return false;
+      waveNumber++;
+      formation = enemiesForWave(waveNumber, laneCount, random);
+      phase = "preparation";
       return true;
     },
   };

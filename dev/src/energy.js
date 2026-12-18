@@ -130,7 +130,15 @@ export function createEnergySystem({
     return true;
   }
 
+  function reset() {
+    balance = initialEnergy;
+    gold = initialGold;
+    towers.clear();
+    notify();
+  }
+
   return {
+    reset,
     getBalance: () => balance,
     getGold: () => gold,
     addGold,

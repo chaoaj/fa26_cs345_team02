@@ -12,6 +12,7 @@ export const ENERGY_CONFIG = {
 };
 
 export const GAME_CONFIG = {
+  placementCooldownMs: 400,
   sidebarWidth: 180,
   boardX: 180 + 325 * (1196 / 1376),
   boardY: 250,

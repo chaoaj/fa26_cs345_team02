@@ -1,14 +1,10 @@
 // Auto-fire attacks. Attackers fire on their own timer; projectiles travel
 // along one lane and damage the first alien they reach.
-//
-// This file has no p5 or DOM code, so tests can import it directly.
 
-// aliens.js moves things by "speed per frame at 60 FPS"; projectiles match it.
 const FRAME_MS = 1000 / 60;
-// Roughly half of the 45px alien sprite.
 const HIT_RADIUS = 22;
 
-export function newProjectile({ lane, x, y, damage, speed }) {
+export function newProjectile({ lane, x, y, damage, speed, splash, slowMs }) {
   return {
     lane,
     x,
@@ -16,6 +12,8 @@ export function newProjectile({ lane, x, y, damage, speed }) {
     prevX: x,
     damage,
     speed,
+    splash,
+    slowMs,
     spent: false,
 
     update(deltaTime) {
@@ -28,9 +26,7 @@ export function newProjectile({ lane, x, y, damage, speed }) {
 // Counts every attacker's cooldown down and returns the projectiles fired this
 // frame. `units` are the entries in battlefield.placedUnits; the cooldown is
 // stored on each entry as `cooldownMs`, so selling a tower removes its timer.
-//
-// An attacker with nothing to shoot stays ready (cooldown 0) and fires on the
-// first frame a target appears, like an economy tower that is ready to collect.
+
 export function tickAttackers({
   units,
   towerTypes,
@@ -38,10 +34,11 @@ export function tickAttackers({
   deltaTime,
   positionOf,
   rightEdge,
+  towerStats = (unit) => towerTypes[unit.type],
 }) {
   const fired = [];
   for (const unit of units) {
-    const type = towerTypes[unit.type];
+    const type = towerStats(unit);
     const intervalMs = type?.projectileFireRate?.intervalMs;
     if (!intervalMs) continue; // not an attacker
 
@@ -66,6 +63,8 @@ export function tickAttackers({
         y,
         damage: type.projectileDamage,
         speed: type.projectileSpeed,
+        splash: type.splash,
+        slowMs: type.slowMs,
       }),
     );
     unit.cooldownMs = intervalMs;
@@ -74,8 +73,6 @@ export function tickAttackers({
 }
 
 // Moves projectiles, applies hits, and removes spent ones from the array.
-// A projectile hits the nearest live alien in its lane that it passed through
-// this frame, then disappears. One that leaves the board also disappears.
 export function updateProjectiles(projectiles, aliens, deltaTime, rightEdge) {
   for (const projectile of projectiles) {
     projectile.update(deltaTime);
@@ -94,6 +91,19 @@ export function updateProjectiles(projectiles, aliens, deltaTime, rightEdge) {
 
     if (target) {
       target.takeDamage(projectile.damage);
+      target.slowMs = Math.max(target.slowMs, projectile.slowMs ?? 0);
+      if (projectile.splash) {
+        for (const alien of aliens) {
+          if (
+            alien === target ||
+            alien.defeated ||
+            Math.abs(alien.lane - target.lane) > 1
+          )
+            continue;
+          if (Math.abs(alien.x - target.x) <= projectile.splash)
+            alien.takeDamage(projectile.damage);
+        }
+      }
       projectile.spent = true;
     } else if (projectile.x > rightEdge) {
       projectile.spent = true;

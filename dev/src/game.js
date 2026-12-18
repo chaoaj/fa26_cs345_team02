@@ -3,6 +3,7 @@ import { createEnergySystem } from "./energy.js";
 import { createRun } from "./run.js";
 import { createRunView } from "./run-view.js";
 import { createSellButton } from "./sellbutton.js";
+import { drawAlienBadge, drawBug } from "./field-guide.js";
 import { STAGE_COUNT, WAVES_PER_STAGE } from "./waves.js";
 
 export function createGame(
@@ -11,8 +12,8 @@ export function createGame(
     initialGold: ENERGY_CONFIG.initialGold,
   }),
 ) {
-  const run = createRun(energy);
-  const { battlefield, aliens, projectiles, waves, types } = run;
+  let run = createRun(energy);
+  let { battlefield, aliens, projectiles, waves, types } = run;
   const sellButton = createSellButton();
   const sprites = {};
   let lastFrame = performance.now();
@@ -25,7 +26,26 @@ export function createGame(
     lastFrame = performance.now();
     view.update();
   }
-  const view = createRunView(run, energy, startWave, togglePause);
+  function restart() {
+    view.destroy();
+    energy.reset();
+    run = createRun(energy);
+    ({ battlefield, aliens, projectiles, waves, types } = run);
+    sellButton.cancelSellingMode();
+    lastFrame = performance.now();
+    view = createRunView(run, energy, controls);
+    view.update();
+    game.loop();
+  }
+
+  function select(type) {
+    sellButton.cancelSellingMode();
+    battlefield.curUnit = type;
+  }
+
+  const controls = { start: startWave, pause: togglePause, restart, select };
+  let view = createRunView(run, energy, controls);
+  view.update();
   const waveButton = { x: 20, y: 560, width: 140, height: 50 };
   let alienImg;
   let backgroundImg;
@@ -137,7 +157,7 @@ export function createGame(
         p.text("Defeat", p.width / 2, p.height / 2 - 32);
         p.textSize(22);
         p.text(
-          "An alien breached the base. Refresh to try again.",
+          "An alien breached the base. Choose New Run to play again.",
           p.width / 2,
           p.height / 2 + 24,
         );
@@ -184,7 +204,13 @@ export function createGame(
         p.textAlign(p.CENTER, p.CENTER);
         p.textSize(14);
         p.text(definition.name, 90, y + 24);
-        p.text(definition.cost + " Energy", 90, y + 41);
+        p.text(
+          run.placementReady(type)
+            ? definition.cost + " Energy"
+            : "Cooling down",
+          90,
+          y + 41,
+        );
         p.pop();
       });
     }
@@ -192,9 +218,11 @@ export function createGame(
     function drawWaveControls() {
       const { x, y, width, height } = waveButton;
       const phase = waves.getPhase();
-      const ready = phase === "preparation";
+      const ready = phase === "preparation" && !run.shopping;
       let label = "Start Wave";
       if (phase === "combat") label = "In Progress";
+      if (phase === "rewards") label = "Choose Reward";
+      if (run.shopping) label = "Shopping";
       if (phase === "paused") label = "Paused";
       if (phase === "victory") label = "Run Complete";
       p.push();
@@ -225,7 +253,8 @@ export function createGame(
     function drawPlacedTowers() {
       for (const tower of battlefield.placedUnits) {
         const { x, y } = run.positionOf(tower);
-        p.image(sprites[tower.type], x, y, 60, 60);
+        if (sprites[tower.type]) p.image(sprites[tower.type], x, y, 60, 60);
+        else drawBug(p, tower.type, x, y, 60);
         const maxHealth = types[tower.type].durability;
         if (tower.health < maxHealth) {
           p.noStroke();
@@ -248,15 +277,27 @@ export function createGame(
         row >= GAME_CONFIG.rows
       )
         return;
+      if (sellButton.isSellingMode()) return;
+      const { x, y } = run.positionOf({ row, col });
+      const valid = run.canPlace(battlefield.curUnit, row, col);
       p.push();
-      p.tint(255, 150);
-      p.image(
-        sprites[battlefield.curUnit],
-        boardX + col * tileWidth + tileWidth / 2,
-        boardY + row * tileHeight + tileHeight / 2,
-        60,
-        60,
-      );
+      p.rectMode(p.CENTER);
+      p.stroke(valid ? "#c8ffb5" : "#ff9e89");
+      p.strokeWeight(3);
+      p.fill(valid ? "rgba(44, 124, 73, .6)" : "rgba(106, 32, 46, .7)");
+      p.rect(x, y, tileWidth - 4, tileHeight - 4, 5);
+      if (valid) {
+        p.tint(255, 150);
+        const image = sprites[battlefield.curUnit];
+        if (image) p.image(image, x, y, 60, 60);
+        else drawBug(p, battlefield.curUnit, x, y, 56);
+      } else {
+        p.fill(255);
+        p.noStroke();
+        p.textAlign(p.CENTER, p.CENTER);
+        p.textSize(28);
+        p.text("×", x, y);
+      }
       p.pop();
     }
 
@@ -316,9 +357,9 @@ export function createGame(
       for (const alien of aliens) {
         if (alien.defeated) continue;
 
-        if (alienImg) {
+        if (alien.type !== "basic") drawAlienBadge(p, alien);
+        else if (alienImg)
           p.image(alienImg, alien.x, alien.y, alien.size, alien.size);
-        }
 
         const healthY = alien.y - alien.size / 2 - 7;
         p.push();
@@ -416,7 +457,17 @@ export function createGame(
         row >= GAME_CONFIG.rows
       )
         return;
-      if (run.place(battlefield.curUnit, row, col)) battlefield.curUnit = null;
+      if (battlefield.curUnit !== null) {
+        if (run.place(battlefield.curUnit, row, col))
+          battlefield.curUnit = null;
+        return;
+      }
+      if (waves.getPhase() === "preparation")
+        view.inspect(
+          battlefield.placedUnits.find(
+            (tower) => tower.row === row && tower.col === col,
+          ),
+        );
 
       function checkSellButtonClick() {
         return (

@@ -47,14 +47,16 @@ export function stageScaling(stage) {
   };
 }
 
-// Pick a random lane
-function pickLane(laneCount, previousLane, random) {
-  if (laneCount <= 1) return 0;
-  let lane = Math.floor(random() * (laneCount - 1));
-  if (lane >= previousLane) lane++;
-  return lane;
+const BOSSES = ["bulwark", "driller", "brood", "rampager", "finalBoss"];
+
+function pickLane(lanes, laneCount, random) {
+  if (!lanes.length) {
+    for (let lane = 0; lane < laneCount; lane++) lanes.push(lane);
+  }
+  return lanes.splice(Math.floor(random() * lanes.length), 1)[0];
 }
-function regularTypes(basic, elite) {
+
+function regularTypes(basic, elite, stage) {
   const total = basic + elite;
   const types = [];
   let placedElites = 0;
@@ -63,7 +65,10 @@ function regularTypes(basic, elite) {
     if (elitesDue > placedElites) {
       types.push("elite");
       placedElites++;
-    } else types.push("basic");
+    } else if (stage >= 4 && i % 9 === 4) types.push("summoner");
+    else if (stage >= 3 && i % 5 === 2) types.push("armored");
+    else if (stage >= 2 && i % 4 === 1) types.push("runner");
+    else types.push("basic");
   }
   return types;
 }
@@ -75,15 +80,16 @@ export function enemiesForWave(waveNumber, laneCount, random = Math.random) {
   const everyLane = plan.boss === "everyLane";
   const bossCount = everyLane ? 0 : plan.boss;
 
-  const types = regularTypes(plan.basic, plan.elite);
-  for (let i = 0; i < bossCount; i++) types.push("finalBoss");
+  const types = regularTypes(plan.basic, plan.elite, stage);
+  const boss = wave === WAVES_PER_STAGE ? BOSSES[stage - 1] : "elite";
+  for (let i = 0; i < bossCount; i++) types.push(boss);
 
   const windowMs = plan.seconds * 1000;
   const intervalMs = types.length > 1 ? windowMs / (types.length - 1) : 0;
   const enemies = [];
-  let lane = -1;
+  const lanes = [];
   types.forEach((type, i) => {
-    lane = pickLane(laneCount, lane, random);
+    const lane = pickLane(lanes, laneCount, random);
     enemies.push({ type, lane, atMs: Math.round(i * intervalMs) });
   });
 
@@ -95,22 +101,25 @@ export function enemiesForWave(waveNumber, laneCount, random = Math.random) {
   return enemies;
 }
 
-export function createWaveSystem({ random = Math.random } = {}) {
+export function createWaveSystem({ laneCount = 5, random = Math.random } = {}) {
   let waveNumber = 1;
   let phase = "preparation";
   let elapsedMs = 0;
   let pending = [];
+  let formation = enemiesForWave(waveNumber, laneCount, random);
 
   return {
     getStage: () => Math.ceil(waveNumber / WAVES_PER_STAGE),
     getWave: () => ((waveNumber - 1) % WAVES_PER_STAGE) + 1,
+    getWaveNumber: () => waveNumber,
     getPhase: () => phase,
     getPendingCount: () => pending.length,
+    getFormation: () => formation.map((spawn) => ({ ...spawn })),
 
-    startWave(laneCount) {
+    startWave() {
       if (phase !== "preparation") return false;
       elapsedMs = 0;
-      pending = enemiesForWave(waveNumber, laneCount, random);
+      pending = [...formation];
       phase = "combat";
       return true;
     },
@@ -124,8 +133,8 @@ export function createWaveSystem({ random = Math.random } = {}) {
       return due;
     },
 
-    queueSummon(lane) {
-      pending.push({ type: "basic", lane, atMs: elapsedMs + 1000 });
+    queueSummon(lane, type = "basic") {
+      pending.push({ type, lane, atMs: elapsedMs + 1000 });
       pending.sort((a, b) => a.atMs - b.atMs);
     },
 
@@ -142,10 +151,15 @@ export function createWaveSystem({ random = Math.random } = {}) {
       if (phase !== "combat" || pending.length || liveEnemies.length)
         return false;
       if (waveNumber === TOTAL_WAVES) phase = "victory";
-      else {
-        waveNumber++;
-        phase = "preparation";
-      }
+      else phase = "rewards";
+      return true;
+    },
+
+    advanceAfterReward() {
+      if (phase !== "rewards") return false;
+      waveNumber++;
+      formation = enemiesForWave(waveNumber, laneCount, random);
+      phase = "preparation";
       return true;
     },
   };

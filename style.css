@@ -88,3 +88,40 @@ body {
   margin: 0.25rem 0;
   font-size: 0.9rem;
 }
+
+.run-panel [hidden] {
+  display: none;
+}
+
+.run-panel p {
+  max-width: 75ch;
+}
+
+.upgrades > article {
+  align-self: stretch;
+  flex: 0 1 16rem;
+  padding: 0.6rem;
+  border: 1px solid #b7cbb5;
+  border-radius: 8px;
+}
+
+.run-decision,
+.boss-status:not(:empty) {
+  margin-top: 0.75rem;
+  padding: 0.65rem;
+  border-left: 4px solid #50774f;
+  background: #e4efdc;
+}
+
+.run-decision h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.gems {
+  margin-top: 0.5rem;
+}
+
+.gems button {
+  margin: 0.25rem;
+}

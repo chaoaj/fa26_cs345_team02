@@ -18,6 +18,10 @@ test("a base breach immediately ends the run and locks game controls", async ({
   };
 
   await expect(canvas).toBeVisible();
+  const instructions = page.getByText("Dismiss instructions");
+  await expect(instructions).toBeVisible();
+  await instructions.click();
+  await expect(instructions).toBeHidden();
   await expect
     .poll(() =>
       canvas.evaluate((element, width) => {
@@ -50,4 +54,8 @@ test("a base breach immediately ends the run and locks game controls", async ({
   await page.clock.fastForward(1_000);
   await expect(balance).toHaveText(previousBalance);
   expect(await page.evaluate(readGame)).toEqual(ended);
+  await page.getByRole("button", { name: "New Run" }).click();
+  await expect(startWave).toBeEnabled();
+  expect((await page.evaluate(readGame)).looping).toBe(true);
+  await expect(instructions).toBeHidden();
 });

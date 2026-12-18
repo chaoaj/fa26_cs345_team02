@@ -1,4 +1,3 @@
-// The three basic roles from basictowers, with the artwork from battlefieldlayout.
 import { ENERGY_CONFIG } from "./config.js";
 
 export const TOWER_TYPES = {
@@ -6,6 +5,10 @@ export const TOWER_TYPES = {
     name: "Attacker",
     cost: 10,
     sprite: "worm.gif",
+    role: "Single target",
+    rarity: "Common",
+    description:
+      "Steady damage in one lane. Fragile against enemies that get close.",
     durability: 2,
     projectileDamage: 1,
     projectileSpeed: 5,
@@ -16,13 +19,86 @@ export const TOWER_TYPES = {
     name: "Blocker",
     cost: 5,
     sprite: "cocoon.png",
+    role: "Blocking",
+    rarity: "Common",
+    description: "High health holds enemies in place. Deals no damage.",
     durability: 10,
   },
 
   butterfly: {
     ...ENERGY_CONFIG.economyTower,
     sprite: "butterfly.gif",
+    role: "Economy",
+    rarity: "Common",
+    description: "Produces Energy during combat. Leaves its lane undefended.",
     durability: 3,
+  },
+};
+
+export const UNLOCKABLE_TOWERS = {
+  beetle: {
+    name: "Bombardier",
+    role: "Area damage",
+    rarity: "Rare",
+    description: "Explosive shots splash across nearby lanes. Fires slowly.",
+    cost: 22,
+    durability: 5,
+    projectileDamage: 4,
+    projectileSpeed: 5,
+    projectileFireRate: { intervalMs: 3600 },
+    splash: 75,
+  },
+  spider: {
+    name: "Web Weaver",
+    role: "Control",
+    rarity: "Rare",
+    description: "Web shots slow one enemy for 2 seconds. Low direct damage.",
+    cost: 16,
+    durability: 4,
+    projectileDamage: 1,
+    projectileSpeed: 6,
+    projectileFireRate: { intervalMs: 2400 },
+    slowMs: 2000,
+  },
+  bee: {
+    name: "Hive Keeper",
+    role: "Support",
+    rarity: "Epic",
+    description:
+      "Boosts nearby shooters, including adjacent lanes. Cannot attack.",
+    cost: 20,
+    durability: 5,
+    support: 2,
+  },
+  mantis: {
+    name: "Praying Mantis",
+    role: "Single target",
+    rarity: "Legendary",
+    description: "Strong, quick attacks in one lane. Expensive to place.",
+    cost: 30,
+    durability: 6,
+    projectileDamage: 7,
+    projectileSpeed: 8,
+    projectileFireRate: { intervalMs: 1800 },
+  },
+  shield: {
+    name: "Shield Beetle",
+    role: "Blocking",
+    rarity: "Epic",
+    description:
+      "Absorbs the heaviest enemy hits. Uses a tile without dealing damage.",
+    cost: 21,
+    durability: 28,
+  },
+  moth: {
+    name: "Luna Moth",
+    role: "Economy",
+    rarity: "Rare",
+    description:
+      "Produces large bursts of Energy during combat. Expensive and unarmed.",
+    cost: 18,
+    durability: 5,
+    production: { intervalMs: 5000, amount: 12 },
   },
 };
 
@@ -77,7 +153,29 @@ export function towerAtLevel(type, level) {
   const upgrades = level - 1;
   if (type === "worm") return newBasicAttacker(upgrades, upgrades, 0, upgrades);
   if (type === "cocoon") return newBasicBlocker(4 * upgrades);
-  const tower = newBasicEconomy(upgrades);
-  tower.production.amount += 5 * upgrades;
+  if (type === "butterfly") {
+    const tower = newBasicEconomy(upgrades);
+    tower.production.amount += 5 * upgrades;
+    return tower;
+  }
+  const base = UNLOCKABLE_TOWERS[type];
+  const tower = {
+    ...base,
+    durability: base.durability + upgrades * (type === "shield" ? 6 : 2),
+  };
+  if (base.projectileFireRate) {
+    tower.projectileDamage += upgrades;
+    tower.projectileFireRate = {
+      intervalMs:
+        base.projectileFireRate.intervalMs - upgrades * FIRE_INTERVAL_STEP_MS,
+    };
+  }
+  if (base.production)
+    tower.production = {
+      ...base.production,
+      amount: base.production.amount + 5 * upgrades,
+    };
+  if (base.support) tower.support += upgrades;
+  if (base.slowMs) tower.slowMs += 500 * upgrades;
   return tower;
 }

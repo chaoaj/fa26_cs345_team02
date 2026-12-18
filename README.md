@@ -65,10 +65,11 @@ Keep the terminal open while playing. Press **Ctrl+C** in it to stop the server
 | Open the standalone dev page | Open <http://127.0.0.1:8080/dev/>                        |
 
 Development uses `dev/src/game.js`; production keeps `src/game.js` separately.
-Choose a tower in the sidebar and click an empty tile. Press **Start Wave** when
-your lanes are ready. Energy arrives during combat, and defeated aliens earn you
-Gold. Between waves, open **Tower upgrades** to see what your Gold can buy.
-**Pause** freezes the battle until you press **Resume**.
+Pick a defender from the sidebar or **Tower pool**, then click an empty tile.
+Check **Incoming wave** before pressing **Start Wave**. Defeated aliens earn Gold,
+which you can spend on upgrades and merchant stock before boss waves. Choose one
+reward after each non-final wave, and equip gems during preparation.
+**Pause** freezes combat. After victory or defeat, **New Run** starts fresh.
 
 The original click-to-collect demo is still available in the [Energy lab](docs/energy-prototype.md).
 

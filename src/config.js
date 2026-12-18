@@ -1,5 +1,5 @@
 export const ENERGY_CONFIG = {
-  initialEnergy: 300,
+  initialEnergy: 10,
   initialGold: 0,
   combatIncome: { intervalMs: 5000, amount: 2 },
   waveGold: 10,

@@ -8,8 +8,7 @@ const CUES = {
   defeat: [415, 310, 190],
 };
 
-export function createGameSound() {
-  let enabled = window.sessionStorage.getItem("bugs-sound") === "on";
+export function createGameSound(enabled = false) {
   let context;
   return {
     get enabled() {
@@ -17,7 +16,6 @@ export function createGameSound() {
     },
     setEnabled(value) {
       enabled = value;
-      window.sessionStorage.setItem("bugs-sound", value ? "on" : "off");
       if (!value && context?.state === "running")
         void context.suspend().catch(() => {});
     },

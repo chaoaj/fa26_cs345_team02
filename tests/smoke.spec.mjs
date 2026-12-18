@@ -21,6 +21,7 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
 
     const response = await page.goto(path);
     expect(response?.ok()).toBeTruthy();
+    await page.getByRole("button", { name: "New Game", exact: true }).click();
     await expect(page.locator("canvas")).toBeVisible();
     await page.waitForFunction(async () => {
       const entry = globalThis.document.querySelector('script[type="module"]');

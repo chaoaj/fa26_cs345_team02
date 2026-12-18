@@ -17,6 +17,7 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
 
     try {
       await page.goto(path, { waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "New Game", exact: true }).click();
       await expect(page.locator("canvas")).toBeVisible();
       // The draw loop must survive while all artwork is unavailable.
       await page.waitForFunction(async () => {

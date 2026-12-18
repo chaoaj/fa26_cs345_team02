@@ -65,6 +65,7 @@ Keep the terminal open while playing. Press **Ctrl+C** in it to stop the server
 | Open the standalone dev page | Open <http://127.0.0.1:8080/dev/>                        |
 
 Development uses `dev/src/game.js`; production keeps `src/game.js` separately.
+Pick **New Game** from the title screen or **Continue** to load your save.
 Pick a defender in **Build**, then choose an empty tile. Check **Incoming wave**
 before pressing **Start Wave**. Honey Hives make Energy while you fight.
 Spend Gold on upgrades or merchant stock. Your first wave reward includes
@@ -74,6 +75,10 @@ Select a placed defender to equip gems during preparation or see its sell
 refund. Use the shortcut on a defender card to pick it, **P** to pause, or
 **Esc** to cancel placement. The **?** opens the field guide, and **♫** turns
 on arcade sounds.
+
+Open **Game Menu** and choose **Save Game** to save during a wave or between
+waves. The game keeps one save in that browser. When you continue a saved
+battle, it starts paused so you can look at the board before resuming.
 
 The original click-to-collect demo is still available in the [Energy lab](docs/energy-prototype.md).
 

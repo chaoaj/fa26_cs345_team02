@@ -7,9 +7,11 @@ import {
   DEFENDER_KEYS,
   defenderCards,
   element,
+  fieldGuide,
   gemWorkshop,
   offerCards,
   portrait,
+  settingsControls,
   updateBalance,
   upgradeCards,
 } from "./game-ui.js";
@@ -41,6 +43,7 @@ function markup() {
         </div>
         <button type="button" class="icon-button sound" aria-label="Enable sound" title="Enable sound">♫</button>
         <button type="button" class="icon-button help" aria-label="How to play" title="How to play">?</button>
+        <button type="button" class="icon-button session-menu" aria-label="Game Menu" title="Game Menu">☰</button>
       </div>
     </header>
     <div class="game-layout">
@@ -131,14 +134,16 @@ export function createRunView(initialRun, energy, controls) {
   let hovering;
   let focused;
   let sellMode = false;
-  let helpOpen = false;
-  let soundOn = controls.sound.enabled;
+  let visible = false;
+  let overlay = "";
+  let backsTo = "";
   let previousPhase = "";
   let dialogKind = "";
   let lastWave = 0;
   const summaries = new Map();
   const root = element("main", "game-shell");
   root.innerHTML = markup();
+  root.hidden = true;
   document.body.classList.add("game-mode");
   document.body.prepend(root);
   const get = (selector) => root.querySelector(selector);
@@ -163,6 +168,7 @@ export function createRunView(initialRun, energy, controls) {
   get(".gold .resource-icon").append(portrait("gold"));
   get(".encounter-icon").append(portrait("basic"));
   const [energyOutput, goldOutput] = root.querySelectorAll("output");
+  const soundButton = get(".sound");
 
   surface.style.setProperty(
     "--field-ratio",
@@ -398,6 +404,7 @@ export function createRunView(initialRun, energy, controls) {
 
   function keyboard(event) {
     if (
+      !visible ||
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
@@ -548,7 +555,7 @@ export function createRunView(initialRun, energy, controls) {
   }
 
   function getDialogKind(phase) {
-    if (helpOpen) return "help";
+    if (overlay) return overlay;
     if (run.shopping) return "shop";
     if (["rewards", "paused", "victory", "defeat"].includes(phase))
       return phase;
@@ -556,9 +563,27 @@ export function createRunView(initialRun, energy, controls) {
   }
 
   function closeOptionalDialog() {
-    if (helpOpen) helpOpen = false;
+    if (overlay === "settings" || overlay === "leave") {
+      overlay = backsTo;
+      backsTo = "";
+    } else if (overlay) overlay = "";
     else if (run.shopping) run.closeShop();
     else if (run.waves.getPhase() === "paused") controls.pause();
+    update();
+  }
+
+  function openMenu() {
+    if (run.waves.getPhase() === "combat") {
+      controls.pause();
+      return;
+    }
+    overlay = "menu";
+    update();
+  }
+
+  function openSubmenu(name) {
+    backsTo = overlay;
+    overlay = name;
     update();
   }
 
@@ -581,6 +606,9 @@ export function createRunView(initialRun, energy, controls) {
     dialog.dataset.screen = kind;
     const icon = {
       help: "brand",
+      menu: "brand",
+      settings: "upgrade",
+      leave: "brand",
       paused: "brand",
       shop: "gold",
       rewards: "gem",
@@ -589,6 +617,9 @@ export function createRunView(initialRun, energy, controls) {
     }[kind];
     const title = {
       help: "How to play",
+      menu: "Game Menu",
+      settings: "Settings",
+      leave: "Return to Main Menu?",
       paused: "Battle paused",
       shop: "Merchant",
       rewards: "Wave cleared!",
@@ -602,39 +633,38 @@ export function createRunView(initialRun, energy, controls) {
       action(label, closeOptionalDialog, { className: "game-button primary" });
 
     if (kind === "help") {
-      const list = element("ol", "guide-steps");
-      for (const [heading, detail] of [
-        [
-          "Build your line",
-          "Choose a defender and an empty tile. Energy pays for defenders. Honey Hives gather Energy during combat.",
-        ],
-        [
-          "Start combat",
-          "Check the incoming wave, then press Start Wave. Aliens enter from the right. A breach at the colony ends the run.",
-        ],
-        [
-          "Get stronger",
-          "Pick a reward after each wave. Spend Gold on upgrades or at the merchant before boss waves.",
-        ],
-        [
-          "Manage defenders",
-          "Select a placed defender to equip gems between waves or see its sell refund. Press P to pause and Esc to cancel a selection.",
-        ],
-      ]) {
-        const item = element("li");
-        item.append(element("strong", "", heading), element("p", "", detail));
-        list.append(item);
+      content.push(fieldGuide(), close("Dismiss instructions"));
+    } else if (kind === "settings") {
+      content.push(settingsControls(controls.settings), close("Back"));
+    } else if (kind === "menu" || kind === "paused" || kind === "leave") {
+      const notice = element("p", "menu-status");
+      notice.setAttribute("role", "status");
+      const menuActions = element("div", "session-actions");
+      const save = (quit = false) => {
+        const result = controls.save();
+        if (quit && !result.error) controls.mainMenu();
+        else notice.textContent = result.error ?? result.message;
+      };
+      if (kind === "leave") {
+        content.push(
+          element("p", "dialog-copy", "Save this run to continue it later."),
+        );
+        menuActions.append(
+          action("Save & Return", () => save(true), {
+            className: "game-button primary",
+          }),
+          action("Return Without Saving", controls.mainMenu),
+          action("Back", closeOptionalDialog),
+        );
+      } else {
+        menuActions.append(
+          close(kind === "paused" ? "Resume" : "Back to Game"),
+          action("Save Game", () => save()),
+          action("Settings", () => openSubmenu("settings")),
+          action("Main Menu", () => openSubmenu("leave")),
+        );
       }
-      content.push(list, close("Dismiss instructions"));
-    } else if (kind === "paused") {
-      content.push(
-        element(
-          "p",
-          "dialog-copy",
-          "Your defenders will be here when you return.",
-        ),
-        close("Resume"),
-      );
+      content.push(menuActions, notice);
     } else if (kind === "rewards" || kind === "shop") {
       const shopping = kind === "shop";
       content.push(
@@ -658,7 +688,10 @@ export function createRunView(initialRun, energy, controls) {
       });
       if (change) deck.dataset.entering = "";
       content.push(deck);
-      if (shopping) content.push(close("Leave shop"));
+      const menu = element("div", "dialog-actions");
+      if (shopping) menu.append(close("Leave shop"));
+      menu.append(action("Game Menu", openMenu));
+      content.push(menu);
     } else {
       content.push(
         element(
@@ -679,12 +712,15 @@ export function createRunView(initialRun, energy, controls) {
         tile.append(element("strong", "", number), element("span", "", label));
         stats.append(tile);
       }
-      content.push(
-        stats,
+      content.push(stats);
+      const menu = element("div", "dialog-actions");
+      menu.append(
         action("New Run", controls.restart, {
           className: "game-button primary",
         }),
+        action("Main Menu", controls.mainMenu),
       );
+      content.push(menu);
     }
     replaceKeepingFocus(dialog, content);
     if (!dialog.open) dialog.showModal();
@@ -783,6 +819,7 @@ export function createRunView(initialRun, energy, controls) {
   }
 
   function update() {
+    if (!visible) return;
     const phase = run.waves.getPhase();
     if (phase !== previousPhase) {
       previousPhase = phase;
@@ -794,8 +831,10 @@ export function createRunView(initialRun, energy, controls) {
     if (inspected && !run.battlefield.placedUnits.includes(inspected))
       inspected = undefined;
     const balance = energy.getBalance();
-    updateBalance(energyOutput, balance);
-    updateBalance(goldOutput, energy.getGold());
+    const reducedMotion = controls.settings.reducedMotion();
+    updateBalance(energyOutput, balance, reducedMotion);
+    updateBalance(goldOutput, energy.getGold(), reducedMotion);
+    soundLabel();
     const count = Object.keys(run.types).length + " available";
     if (get(".workbench-count").textContent !== count)
       get(".workbench-count").textContent = count;
@@ -831,7 +870,8 @@ export function createRunView(initialRun, energy, controls) {
     inspected = undefined;
     hovering = undefined;
     focused = undefined;
-    helpOpen = false;
+    overlay = "";
+    backsTo = "";
     sellMode = false;
     lastWave = 0;
     previousPhase = "";
@@ -839,7 +879,7 @@ export function createRunView(initialRun, energy, controls) {
     for (const cell of cells) cell.button.tabIndex = cell.index === 0 ? 0 : -1;
     announce(idleHint());
     update();
-    startButton.focus({ preventScroll: true });
+    if (!dialog.open) startButton.focus({ preventScroll: true });
   }
 
   startButton.addEventListener("click", controls.start);
@@ -849,12 +889,14 @@ export function createRunView(initialRun, energy, controls) {
     update();
   });
   get(".help").addEventListener("click", () => {
-    helpOpen = true;
+    overlay = "help";
     if (run.waves.getPhase() === "combat") controls.pause();
     update();
   });
-  const soundButton = get(".sound");
+  get(".session-menu").addEventListener("click", openMenu);
   function soundLabel() {
+    const soundOn = controls.sound.enabled;
+    if (soundButton.getAttribute("aria-pressed") === String(soundOn)) return;
     const label = soundOn ? "Mute sound" : "Enable sound";
     soundButton.setAttribute("aria-label", label);
     soundButton.setAttribute("aria-pressed", String(soundOn));
@@ -862,9 +904,7 @@ export function createRunView(initialRun, energy, controls) {
   }
   soundLabel();
   soundButton.addEventListener("click", () => {
-    soundOn = !soundOn;
-    controls.sound.setEnabled(soundOn);
-    controls.sound.play("open");
+    controls.settings.change("sound", !controls.sound.enabled);
     soundLabel();
   });
   sellTool.addEventListener("click", () => {
@@ -894,6 +934,15 @@ export function createRunView(initialRun, energy, controls) {
     surface,
     update,
     setRun,
+    setVisible(value) {
+      visible = value;
+      root.hidden = !value;
+      if (!value && dialog.open) dialog.close();
+      if (!value) dialogKind = "";
+    },
+    get suspended() {
+      return Boolean(overlay);
+    },
     get buildingPreview() {
       const cell = currentTile();
       const type = run.battlefield.curUnit;

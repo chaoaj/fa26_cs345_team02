@@ -193,12 +193,14 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
 }) => {
   await page.clock.install();
   await page.goto("/");
+  await page.getByRole("button", { name: "New Game", exact: true }).click();
   const grid = page.getByRole("group", { name: "Battlefield tiles" });
   const start = page.getByRole("button", { name: "Start Wave" });
   const gold = page.getByLabel("Gold balance");
   const energy = page.getByLabel("Energy balance");
   const status = page.locator(".battle-status");
   const decisions = page.getByRole("dialog", { name: "Run decisions" });
+  const rewards = decisions.locator(".choice-deck").getByRole("button");
   const buy = page.getByRole("button", {
     name: "Upgrade " + TOWER_TYPES.worm.name,
   });
@@ -232,10 +234,9 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
   await expect(energy).toHaveText(initialEnergy);
   await decisions.getByRole("button", { name: "Resume" }).click();
   await page.clock.fastForward(120000);
-  await expect(decisions.getByRole("button")).toHaveCount(3);
+  await expect(rewards).toHaveCount(3);
   await expect(gold).toHaveText("60");
-  await decisions
-    .getByRole("button")
+  await rewards
     .filter({ hasNotText: TOWER_TYPES.worm.name + " level" })
     .first()
     .click();
@@ -267,8 +268,8 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
     await expect(page.locator(".workshop-card button:enabled")).toHaveCount(0);
     await page.clock.fastForward(180000);
     if (n < 15) {
-      await expect(decisions.getByRole("button")).toHaveCount(3);
-      await decisions.getByRole("button").first().click();
+      await expect(rewards).toHaveCount(3);
+      await rewards.first().click();
     }
   }
   await expect(status).toContainText("Run complete!");

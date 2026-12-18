@@ -8,7 +8,6 @@ const UI_ART = {
   gem: "../images/hearthmark/amethyst.png",
   basic: "../images/forest-ruins/moss_slime_portrait.png",
 };
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 export const DEFENDER_KEYS = [..."1234567890-="];
 
 export function element(tag, className, value) {
@@ -41,12 +40,12 @@ export function portrait(type, className = "pixel-icon") {
   return image;
 }
 
-export function updateBalance(output, total) {
+export function updateBalance(output, total, reducedMotion) {
   const value = String(total);
   const previous = output.value;
   if (previous === value) return;
   output.value = value;
-  if (!previous || reducedMotion.matches) return;
+  if (!previous || reducedMotion) return;
   for (const motion of output.getAnimations()) motion.cancel();
   output.animate(
     [
@@ -58,6 +57,60 @@ export function updateBalance(output, total) {
     ],
     { duration: 230, easing: "ease-out" },
   );
+}
+
+export function settingsControls(settings) {
+  const options = element("div", "settings-options");
+  const status = element("p", "menu-status");
+  status.setAttribute("role", "status");
+  for (const [key, name] of [
+    ["sound", "Sound effects"],
+    ["reduceMotion", "Reduce motion"],
+  ]) {
+    const label = element("label", "setting-row");
+    const checkbox = element("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = settings.values[key];
+    checkbox.addEventListener("change", () => {
+      const saved = settings.change(key, checkbox.checked);
+      status.textContent = saved ? "" : "Settings apply for this visit.";
+    });
+    label.append(element("span", "", name), checkbox);
+    options.append(label);
+  }
+  options.append(status);
+  return options;
+}
+
+export function fieldGuide() {
+  const list = element("ol", "guide-steps");
+  for (const [heading, detail] of [
+    [
+      "Build your line",
+      "Choose a defender and an open tile. Energy pays for defenders, and Honey Hives gather Energy during combat.",
+    ],
+    [
+      "Start combat",
+      "Check the incoming wave, then press Start Wave. Aliens enter from the right. A breach ends the run.",
+    ],
+    [
+      "Get stronger",
+      "Pick a reward after each wave. Spend Gold on upgrades or at the merchant before boss waves.",
+    ],
+    [
+      "Manage defenders",
+      "Select a placed defender to equip gems between waves or see its sell refund.",
+    ],
+    [
+      "Pause and save",
+      "Press P to pause or Esc to cancel a selection. Open the Game Menu to save your progress.",
+    ],
+  ]) {
+    const item = element("li");
+    item.append(element("strong", "", heading), element("p", "", detail));
+    list.append(item);
+  }
+  return list;
 }
 
 function glyph(type) {

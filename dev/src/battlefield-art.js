@@ -46,18 +46,17 @@ const FOREST_PROPS = [
   ["grove_crystal", 578, 68, 12],
 ];
 
-export function createBattlefieldArt(p, surface) {
+export function createBattlefieldArt(p, surface, reducedMotion) {
   const sprites = {};
   const forest = {};
   let terrain;
   let basic;
   const effects = [];
   const fallen = [];
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let previousAliens = new Map();
   let previousTowers = new Map();
   let clock = 0;
-  let frozen = reducedMotion.matches;
+  let frozen = reducedMotion();
 
   function load() {
     const imagePaths = [
@@ -172,7 +171,7 @@ export function createBattlefieldArt(p, surface) {
   }
 
   function burst(x, y, color, now, label = "", labelColor = color) {
-    if (reducedMotion.matches) return;
+    if (reducedMotion()) return;
     effects.push({ x, y, color, now, label, labelColor });
     if (effects.length > 64) effects.shift();
   }
@@ -240,9 +239,9 @@ export function createBattlefieldArt(p, surface) {
           : (before?.strikeAt ?? -Infinity),
       };
       const pose =
-        paused && !reducedMotion.matches && before
+        paused && !reducedMotion() && before
           ? before.pose
-          : creaturePose(creature, track, before, now, reducedMotion.matches);
+          : creaturePose(creature, track, before, now, reducedMotion());
       track.pose = pose;
       nextAliens.set(alien.id, track);
 
@@ -273,7 +272,7 @@ export function createBattlefieldArt(p, surface) {
     for (const [id, alien] of previousAliens) {
       if (nextAliens.has(id)) continue;
       const { type, drawX, drawY, gold } = alien;
-      if (!reducedMotion.matches) fallen.push({ type, drawX, drawY, at: now });
+      if (!reducedMotion()) fallen.push({ type, drawX, drawY, at: now });
       burst(
         drawX,
         drawY,
@@ -291,11 +290,7 @@ export function createBattlefieldArt(p, surface) {
       const creature = forestCreatures[type];
       const atlas = forest[creature.name];
       const ms = (clock - at) * 1.5;
-      if (
-        !atlas ||
-        reducedMotion.matches ||
-        ms >= creature.clips.death.duration
-      )
+      if (!atlas || reducedMotion() || ms >= creature.clips.death.duration)
         fallen.splice(index, 1);
       else
         paintCreature(p.drawingContext, atlas, creature, drawX, drawY + 11, {
@@ -307,7 +302,7 @@ export function createBattlefieldArt(p, surface) {
 
   function drawTowers(run, preview, inCombat) {
     const now = clock;
-    const reduced = reducedMotion.matches;
+    const reduced = reducedMotion();
     const blocked = new Set(run.aliens.map(({ blockedBy }) => blockedBy));
     const nextTowers = new Map();
     for (const tower of run.battlefield.placedUnits) {
@@ -411,7 +406,7 @@ export function createBattlefieldArt(p, surface) {
   function draw(run, preview, deltaMs) {
     const phase = run.waves.getPhase();
     const paused = phase === "paused";
-    const reduced = reducedMotion.matches;
+    const reduced = reducedMotion();
     const freezeSprites = paused || reduced;
     if (frozen !== freezeSprites) {
       frozen = freezeSprites;

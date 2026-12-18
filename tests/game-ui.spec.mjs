@@ -6,6 +6,7 @@ test("the keyboard can choose a defender and target a tile", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "New Game", exact: true }).click();
   await page.keyboard.press("1");
   const emptyStart = page.getByRole("button", {
     name: "Lane 1, tile 1: empty",
@@ -37,6 +38,7 @@ test("forest enemies and hive workers stop animating while paused", async ({
   const sprite = page.waitForResponse("**/images/forest-ruins/moss_slime.png");
   const hiveArt = page.waitForResponse("**/images/defenders/honey-hive.png");
   await page.goto("/");
+  await page.getByRole("button", { name: "New Game", exact: true }).click();
   expect((await sprite).ok()).toBe(true);
   expect((await hiveArt).ok()).toBe(true);
   await expect(page.locator(".battle-surface")).toHaveAttribute(
@@ -77,6 +79,7 @@ test.describe("mobile game controls", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "New Game", exact: true }).tap();
     const fits = await page.evaluate(
       () =>
         globalThis.document.documentElement.scrollWidth <=

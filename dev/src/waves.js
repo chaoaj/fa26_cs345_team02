@@ -101,12 +101,18 @@ export function enemiesForWave(waveNumber, laneCount, random = Math.random) {
   return enemies;
 }
 
-export function createWaveSystem({ laneCount = 5, random = Math.random } = {}) {
-  let waveNumber = 1;
-  let phase = "preparation";
-  let elapsedMs = 0;
-  let pending = [];
-  let formation = enemiesForWave(waveNumber, laneCount, random);
+export function createWaveSystem({
+  laneCount = 5,
+  random = Math.random,
+  checkpoint,
+} = {}) {
+  let waveNumber = checkpoint?.waveNumber ?? 1;
+  let phase = checkpoint?.phase ?? "preparation";
+  let elapsedMs = checkpoint?.elapsedMs ?? 0;
+  let pending = checkpoint?.pending.slice() ?? [];
+  let formation =
+    checkpoint?.formation.slice() ??
+    enemiesForWave(waveNumber, laneCount, random);
 
   return {
     getStage: () => Math.ceil(waveNumber / WAVES_PER_STAGE),
@@ -115,6 +121,13 @@ export function createWaveSystem({ laneCount = 5, random = Math.random } = {}) {
     getPhase: () => phase,
     getPendingCount: () => pending.length,
     getFormation: () => formation.map((spawn) => ({ ...spawn })),
+    checkpoint: () => ({
+      waveNumber,
+      phase,
+      elapsedMs,
+      pending: pending.map((spawn) => ({ ...spawn })),
+      formation: formation.map((spawn) => ({ ...spawn })),
+    }),
 
     startWave() {
       if (phase !== "preparation") return false;

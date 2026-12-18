@@ -8,6 +8,7 @@ test("a base breach immediately ends the run and locks game controls", async ({
 }) => {
   await page.clock.install();
   await page.goto("/");
+  await page.getByRole("button", { name: "New Game", exact: true }).click();
   const board = page.getByRole("group", { name: "Battlefield tiles" });
   const tile = board.getByRole("button", { name: "Lane 1, tile 1: empty" });
   const status = page.locator(".battle-status");

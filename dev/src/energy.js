@@ -137,8 +137,23 @@ export function createEnergySystem({
     notify();
   }
 
+  function restoreRun({ energy, gold: savedGold }, placements) {
+    requireEnergy(energy, "Saved Energy");
+    requireEnergy(savedGold, "Saved Gold");
+    const restored = placements.map(({ id, name, cost }) => {
+      requireEnergy(cost, "Saved tower cost");
+      return [id, { id, definition: { name, cost }, readyAt: null }];
+    });
+    balance = energy;
+    gold = savedGold;
+    towers.clear();
+    for (const [id, tower] of restored) towers.set(id, tower);
+    notify();
+  }
+
   return {
     reset,
+    restoreRun,
     getBalance: () => balance,
     getGold: () => gold,
     addGold,

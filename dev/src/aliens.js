@@ -200,6 +200,23 @@ export function newScaledAlien(
   );
 }
 
+export function restoreAlien(saved, blockedBy) {
+  const { id, type, lane, x, y, maxHealth, health, damage, speed } = saved;
+  const base = ALIEN_TYPES[type];
+  const alien = newAlien(type, lane, x, y, maxHealth - base.durability);
+  nextAlienId = Math.max(nextAlienId, Number(id.slice(6)) + 1);
+  return Object.assign(alien, {
+    id,
+    health,
+    damage,
+    speed,
+    blockedBy,
+    slowMs: saved.slowMs,
+    attackCooldownMs: saved.attackCooldownMs,
+    abilityUsed: saved.abilityUsed,
+  });
+}
+
 export function newBasicAlien(lane, x, y, ...levels) {
   return newAlien("basic", lane, x, y, ...levels);
 }

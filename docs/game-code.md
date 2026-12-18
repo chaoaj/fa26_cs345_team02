@@ -117,6 +117,16 @@ from [The King Is Watching](https://store.steampowered.com/app/2753900/The_King_
 The bundled Pixelify Sans and DM Sans fonts include their licenses under
 `fonts/` and `dev/fonts/`.
 
+## The title menu and saves
+
+`title-menu.js` shows New Game, Continue, and Settings. `game-storage.js`
+keeps one versioned save per build in the current browser. The two dev
+pages share a save, and the production page has its own.
+
+`run.js` records the wallet, board, upgrades, inventory, wave schedule, and
+open rewards or merchant offers. `run-checkpoint.js` validates the save and
+recreates live enemies and shots. Loading a fight restores it paused.
+
 The new backdrop lives at `images/background/colony-glade.webp` and
 `dev/images/background/colony-glade.webp`. It was generated with the built-in
 image tool and encoded locally as WebP.

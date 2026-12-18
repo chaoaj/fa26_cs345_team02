@@ -34,7 +34,7 @@ const RARITY_WEIGHT = {
   Epic: 8,
   Legendary: 3,
 };
-const PASSIVES = [
+export const PASSIVES = [
   {
     key: "shot",
     name: "Sharp instincts",

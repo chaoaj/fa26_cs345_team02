@@ -14,6 +14,7 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
     let expectedBalance = ENERGY_CONFIG.initialEnergy;
     await page.clock.install();
     await page.goto(path);
+    await page.getByRole("button", { name: "New Game", exact: true }).click();
     const board = page.getByRole("group", { name: "Battlefield tiles" });
     const tile = (col) =>
       board.getByRole("button", {

@@ -2,6 +2,7 @@ import { ENERGY_CONFIG, GAME_CONFIG } from "./config.js";
 import { createBattlefieldLayout } from "./battlefield-layout.js";
 import { ALIEN_TYPES, newScaledAlien } from "./aliens.js";
 import { tickAttackers, updateProjectiles } from "./projectiles.js";
+import { captureBattle, restoreBattle } from "./run-checkpoint.js";
 import {
   TOWER_TYPES,
   UNLOCKABLE_TOWERS,
@@ -12,33 +13,60 @@ import { createWaveSystem, stageScaling } from "./waves.js";
 import { createOffers, GEMS } from "./rewards.js";
 
 // One run owns the board, currencies and wave clock for the lifetime of a game.
-export function createRun(energy, { random = Math.random } = {}) {
+export function createRun(energy, { random = Math.random, checkpoint } = {}) {
   const battlefield = createBattlefieldLayout();
   const units = battlefield.placedUnits;
-  const aliens = [];
-  const projectiles = [];
-  const types = { ...TOWER_TYPES };
-  const levels = Object.fromEntries(
-    Object.keys(types).map((type) => [type, 1]),
-  );
-  const inventory = [];
-  const placementCooldowns = new Map();
-  const passives = new Set();
-  const stats = {
-    wavesSurvived: 0,
-    enemiesDefeated: 0,
-    towersAcquired: Object.keys(types).length,
-  };
-  let rewards = [];
-  let stock = null;
-  let shopping = false;
-  let nextGemId = 1;
+  const {
+    units: restoredUnits,
+    aliens,
+    projectiles,
+  } = restoreBattle(checkpoint);
+  units.push(...restoredUnits);
+  const levels = checkpoint
+    ? { ...checkpoint.levels }
+    : Object.fromEntries(Object.keys(TOWER_TYPES).map((type) => [type, 1]));
+  const types = checkpoint
+    ? Object.fromEntries(
+        Object.entries(levels).map(([type, level]) => [
+          type,
+          towerAtLevel(type, level),
+        ]),
+      )
+    : { ...TOWER_TYPES };
+  const inventory = checkpoint?.inventory.map((gem) => ({ ...gem })) ?? [];
+  const placementCooldowns = new Map(checkpoint?.cooldowns);
+  const passives = new Set(checkpoint?.passives);
+  const stats = checkpoint
+    ? { ...checkpoint.stats }
+    : {
+        wavesSurvived: 0,
+        enemiesDefeated: 0,
+        towersAcquired: Object.keys(types).length,
+      };
+  let rewards = checkpoint?.rewards.map((offer) => ({ ...offer })) ?? [];
+  let stock = checkpoint?.stock?.map((offer) => ({ ...offer })) ?? null;
+  let shopping = checkpoint?.shopping ?? false;
+  let nextGemId = checkpoint?.nextGemId ?? 1;
   const { boardX, boardY, boardWidth, boardHeight, cols, rows } = GAME_CONFIG;
-  const waves = createWaveSystem({ laneCount: rows, random });
+  const waves = createWaveSystem({
+    laneCount: rows,
+    random,
+    checkpoint: checkpoint?.wave,
+  });
   const tileWidth = boardWidth / cols;
   const tileHeight = boardHeight / rows;
   const rightEdge = boardX + boardWidth;
-  let fixedIncomeMs = 0;
+  let fixedIncomeMs = checkpoint?.fixedIncomeMs ?? 0;
+  if (checkpoint) {
+    energy.restoreRun(
+      checkpoint.wallet,
+      units.map(({ id, type }) => ({
+        id,
+        name: types[type].name,
+        cost: types[type].cost,
+      })),
+    );
+  }
 
   function positionOf({ row, col }) {
     return {
@@ -429,6 +457,24 @@ export function createRun(energy, { random = Math.random } = {}) {
     }
   }
 
+  function saveCheckpoint() {
+    return {
+      wave: waves.checkpoint(),
+      wallet: { energy: energy.getBalance(), gold: energy.getGold() },
+      levels: { ...levels },
+      inventory: inventory.map((gem) => ({ ...gem })),
+      cooldowns: [...placementCooldowns],
+      passives: [...passives],
+      stats: { ...stats },
+      rewards: rewards.map((offer) => ({ ...offer })),
+      stock: stock?.map((offer) => ({ ...offer })) ?? null,
+      shopping,
+      nextGemId,
+      fixedIncomeMs,
+      ...captureBattle(units, aliens, projectiles),
+    };
+  }
+
   return {
     battlefield,
     aliens,
@@ -467,5 +513,6 @@ export function createRun(energy, { random = Math.random } = {}) {
     buy,
     startWave,
     update,
+    saveCheckpoint,
   };
 }

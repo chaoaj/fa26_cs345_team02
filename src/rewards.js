@@ -173,5 +173,22 @@ export function createOffers({
     offers.push({ ...supply, cost: Math.min(supply.cost, gold) });
   }
   while (offers.length < 3) offers.push(draw(pool, random));
+  if (shop) {
+    const featured = offers[1];
+    offers[1] = {
+      ...featured,
+      listPrice: featured.cost,
+      cost: Math.ceil(featured.cost * 0.75),
+    };
+    offers.push({
+      kind: "exchange",
+      key: "sell-energy",
+      name: "Trade Energy",
+      description: "Sell surplus Energy for Gold.",
+      rarity: "Common",
+      cost: 30,
+      amount: 6,
+    });
+  }
   return offers;
 }

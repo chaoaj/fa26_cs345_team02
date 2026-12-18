@@ -3,12 +3,14 @@ import { GAME_CONFIG } from "./config.js";
 import { newProjectile } from "./projectiles.js";
 import { GEMS, PASSIVES } from "./rewards.js";
 import { TOWER_TYPES, UNLOCKABLE_TOWERS, UPGRADE_COSTS } from "./towers.js";
-import { TOTAL_WAVES } from "./waves.js";
+import { waveChallenges } from "./wave-challenges.js";
+import { PREPARATION_MS, TOTAL_WAVES } from "./waves.js";
 
 const { rows, cols } = GAME_CONFIG;
 const playablePhases = ["preparation", "combat", "paused", "rewards"];
 const towerTypes = { ...TOWER_TYPES, ...UNLOCKABLE_TOWERS };
 const passiveKeys = PASSIVES.map(({ key }) => key);
+const challengeKeys = Object.keys(waveChallenges(1, rows));
 const statKeys = ["wavesSurvived", "enemiesDefeated", "towersAcquired"];
 const isRecord = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -38,6 +40,7 @@ function validWave(wave) {
     wave.waveNumber >= 1 &&
     wave.waveNumber <= TOTAL_WAVES &&
     time(wave.elapsedMs) &&
+    (wave.challenge === undefined || challengeKeys.includes(wave.challenge)) &&
     schedule(wave.formation) &&
     wave.formation.length > 0 &&
     schedule(wave.pending)
@@ -65,10 +68,14 @@ function validOffer(offer, levels, shop) {
     typeof offer.name !== "string" ||
     typeof offer.description !== "string" ||
     typeof offer.rarity !== "string" ||
-    (shop && !count(offer.cost))
+    (shop && !count(offer.cost)) ||
+    (offer.listPrice !== undefined &&
+      (!shop || !count(offer.listPrice) || offer.listPrice < offer.cost))
   )
     return false;
   const { kind, key } = offer;
+  if (kind === "exchange")
+    return shop && key === "sell-energy" && count(offer.amount);
   if (kind === "tower") return Object.hasOwn(UNLOCKABLE_TOWERS, key);
   if (kind === "upgrade")
     return Object.hasOwn(levels, key) && validLevel(offer.level);
@@ -92,6 +99,8 @@ export function validCheckpoint(save) {
     ) ||
     !statKeys.every((key) => count(save.stats?.[key])) ||
     !time(save.fixedIncomeMs) ||
+    (save.preparationMs !== undefined &&
+      (!time(save.preparationMs) || save.preparationMs > PREPARATION_MS)) ||
     !listOf(save.passives, (key) => passiveKeys.includes(key)) ||
     !listOf(save.inventory, validGem) ||
     !listOf(

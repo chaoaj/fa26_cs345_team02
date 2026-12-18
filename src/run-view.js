@@ -15,6 +15,7 @@ import {
   updateBalance,
   upgradeCards,
 } from "./game-ui.js";
+import { scoutReport } from "./scout-view.js";
 import { canShootLane } from "./towers.js";
 import { STAGE_COUNT, WAVES_PER_STAGE } from "./waves.js";
 
@@ -59,6 +60,7 @@ function markup() {
             <ol class="wave-markers" aria-label="Waves in this stage">
               <li></li><li></li><li></li>
             </ol>
+            <span class="wave-clock" role="timer" hidden></span>
           </div>
         </div>
         <div class="battle-surface" data-artwork="loading">
@@ -80,6 +82,7 @@ function markup() {
             </div>
           </div>
           <div class="wave-actions">
+            <button type="button" class="game-button scout">Scout Wave</button>
             <button type="button" class="game-button merchant" hidden>Merchant</button>
             <button type="button" class="game-button pause" title="Pause (P)" hidden>Pause</button>
             <button type="button" class="game-button primary start"><span aria-hidden="true">▶</span> Start Wave</button>
@@ -140,6 +143,7 @@ export function createRunView(initialRun, energy, controls) {
   let previousPhase = "";
   let dialogKind = "";
   let lastWave = 0;
+  let tradeFeedback = "";
   const summaries = new Map();
   const root = element("main", "game-shell");
   root.innerHTML = markup();
@@ -154,6 +158,8 @@ export function createRunView(initialRun, energy, controls) {
   const startButton = get(".start");
   const pauseButton = get(".pause");
   const shopButton = get(".merchant");
+  const scoutButton = get(".scout");
+  const waveClock = get(".wave-clock");
   const feedback = get(".field-feedback");
   const sellTool = get(".sell-tool");
   const laneTools = get(".lane-tools");
@@ -591,9 +597,14 @@ export function createRunView(initialRun, energy, controls) {
     const kind = getDialogKind(phase);
     const stock =
       kind === "shop"
-        ? run.stock.map((offer) => offer.key).join("/") + "/" + energy.getGold()
+        ? JSON.stringify([
+            run.stock.map((offer) => offer.key),
+            energy.getGold(),
+            energy.getBalance(),
+          ])
         : "";
-    const key = kind + ":" + stock;
+    const detail = kind === "scout" ? run.waves.getChallenge() : stock;
+    const key = kind + ":" + detail;
     if (summaries.get("dialog") === key) return;
     summaries.set("dialog", key);
     if (!kind) {
@@ -609,6 +620,7 @@ export function createRunView(initialRun, energy, controls) {
       menu: "brand",
       settings: "upgrade",
       leave: "brand",
+      scout: "upgrade",
       paused: "brand",
       shop: "gold",
       rewards: "gem",
@@ -620,6 +632,7 @@ export function createRunView(initialRun, energy, controls) {
       menu: "Game Menu",
       settings: "Settings",
       leave: "Return to Main Menu?",
+      scout: "Scout Report",
       paused: "Battle paused",
       shop: "Merchant",
       rewards: "Wave cleared!",
@@ -634,6 +647,14 @@ export function createRunView(initialRun, energy, controls) {
 
     if (kind === "help") {
       content.push(fieldGuide(), close("Dismiss instructions"));
+    } else if (kind === "scout") {
+      content.push(
+        element("p", "dialog-copy", "Choose the formation for the next wave."),
+        ...scoutReport(run.waves, rows, (challenge) => {
+          if (run.chooseChallenge(challenge)) update();
+        }),
+        close("Back to Game"),
+      );
     } else if (kind === "settings") {
       content.push(settingsControls(controls.settings), close("Back"));
     } else if (kind === "menu" || kind === "paused" || kind === "leave") {
@@ -667,27 +688,69 @@ export function createRunView(initialRun, energy, controls) {
       content.push(menuActions, notice);
     } else if (kind === "rewards" || kind === "shop") {
       const shopping = kind === "shop";
+      const exchange =
+        shopping && run.stock.find(({ kind }) => kind === "exchange");
+      const offers = shopping
+        ? run.stock.filter(({ kind }) => kind !== "exchange")
+        : run.rewards;
+      const balance =
+        energy.getBalance() + " Energy · " + energy.getGold() + " Gold";
+      const bonus = run.waves.getChallengeBonus();
       content.push(
         element(
           "p",
           "dialog-copy",
-          shopping
-            ? energy.getGold() + " Gold available"
-            : "Choose one reward for the next wave.",
+          shopping ? balance : "Choose one reward for the next wave.",
         ),
       );
-      const offers = shopping ? run.stock : run.rewards;
+      if (!shopping && bonus)
+        content.push(
+          element(
+            "p",
+            "raid-earned",
+            "+" + bonus + " Gold earned for clearing the raid",
+          ),
+        );
+      const purchase = (offer) => {
+        const success = shopping ? run.buy(offer) : run.chooseReward(offer);
+        if (!success) return;
+        if (shopping) {
+          tradeFeedback =
+            offer.kind === "exchange"
+              ? `Traded ${offer.cost} Energy for ${offer.amount} Gold.`
+              : "Purchased " + offer.name + ".";
+        }
+        refresh(shopping ? tradeFeedback : "Claimed " + offer.name + ".");
+      };
       const deck = offerCards(offers, {
         shopping,
         canBuy: run.canBuy,
-        purchase(offer) {
-          const success = shopping ? run.buy(offer) : run.chooseReward(offer);
-          if (success)
-            refresh((shopping ? "Purchased " : "Claimed ") + offer.name + ".");
-        },
+        purchase,
       });
       if (change) deck.dataset.entering = "";
-      content.push(deck);
+      if (offers.length) content.push(deck);
+      if (exchange) {
+        const trade = element("div", "merchant-trade");
+        const terms = element("div");
+        terms.append(
+          element("h3", "", "Resource Exchange"),
+          element("p", "", `${exchange.cost} Energy → ${exchange.amount} Gold`),
+        );
+        const tradeButton = action("Trade Energy", () => purchase(exchange), {
+          disabled: !run.canBuy(exchange),
+        });
+        tradeButton.setAttribute(
+          "aria-label",
+          `Trade ${exchange.cost} Energy for ${exchange.amount} Gold`,
+        );
+        trade.append(terms, tradeButton);
+        content.push(trade);
+      }
+      if (shopping) {
+        const notice = element("p", "menu-status", tradeFeedback);
+        notice.setAttribute("role", "status");
+        content.push(notice);
+      }
       const menu = element("div", "dialog-actions");
       if (shopping) menu.append(close("Leave shop"));
       menu.append(action("Game Menu", openMenu));
@@ -722,9 +785,10 @@ export function createRunView(initialRun, energy, controls) {
       );
       content.push(menu);
     }
+    const hadFocus = dialog.contains(document.activeElement);
     replaceKeepingFocus(dialog, content);
     if (!dialog.open) dialog.showModal();
-    if (change)
+    if (change || (hadFocus && !dialog.contains(document.activeElement)))
       dialog
         .querySelector("button:not(:disabled)")
         ?.focus({ preventScroll: true });
@@ -763,6 +827,10 @@ export function createRunView(initialRun, energy, controls) {
             (index === WAVES_PER_STAGE - 1 ? ", boss" : ""),
         );
       });
+    }
+    const formationKey = waveNumber + ":" + run.waves.getChallenge();
+    if (summaries.get("formation") !== formationKey) {
+      summaries.set("formation", formationKey);
       const formation = run.waves.getFormation();
       const description = describeWave(formation);
       get(".encounter-line").textContent =
@@ -802,6 +870,16 @@ export function createRunView(initialRun, energy, controls) {
     startButton.hidden = !preparing;
     pauseButton.hidden = phase !== "combat";
     shopButton.hidden = !preparing || wave !== WAVES_PER_STAGE;
+    scoutButton.hidden = !preparing;
+    waveClock.hidden = !preparing || !controls.settings.values.timedWaves;
+    if (!waveClock.hidden) {
+      const seconds = Math.ceil(run.preparationMs / 1000);
+      const text = "Wave starts in 0:" + String(seconds).padStart(2, "0");
+      if (waveClock.textContent !== text) {
+        waveClock.textContent = text;
+        waveClock.dataset.urgent = String(seconds <= 5);
+      }
+    }
     incoming.hidden = !preparing;
     combat.hidden = preparing;
     if (!preparing) {
@@ -874,6 +952,7 @@ export function createRunView(initialRun, energy, controls) {
     backsTo = "";
     sellMode = false;
     lastWave = 0;
+    tradeFeedback = "";
     previousPhase = "";
     summaries.clear();
     for (const cell of cells) cell.button.tabIndex = cell.index === 0 ? 0 : -1;
@@ -884,8 +963,15 @@ export function createRunView(initialRun, energy, controls) {
 
   startButton.addEventListener("click", controls.start);
   pauseButton.addEventListener("click", controls.pause);
+  scoutButton.addEventListener("click", () => {
+    overlay = "scout";
+    update();
+  });
   shopButton.addEventListener("click", () => {
-    if (run.openShop()) controls.sound.play("open");
+    if (run.openShop()) {
+      tradeFeedback = "";
+      controls.sound.play("open");
+    }
     update();
   });
   get(".help").addEventListener("click", () => {

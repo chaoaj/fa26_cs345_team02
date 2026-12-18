@@ -66,10 +66,14 @@ Keep the terminal open while playing. Press **Ctrl+C** in it to stop the server
 
 Development uses `dev/src/game.js`; production keeps `src/game.js` separately.
 Pick **New Game** from the title screen or **Continue** to load your save.
-Pick a defender in **Build**, then choose an empty tile. Check **Incoming wave**
-before pressing **Start Wave**. Honey Hives make Energy while you fight.
-Spend Gold on upgrades or merchant stock. Your first wave reward includes
-a chance to unlock a specialist defender.
+Pick a defender in **Build**, then choose an empty tile. Open **Scout Wave** to
+see where enemies will enter. A **Flank Raid** or **Armored Column** adds a
+tougher formation and pays bonus Gold if you win. Press **Start Wave** when
+ready, or turn on **Timed waves** in Settings for 30 seconds to prepare.
+
+Honey Hives make Energy while you fight. The **Merchant** visits before
+each boss wave with a discounted item and a one-time trade of 30 Energy
+for 6 Gold.
 
 Select a placed defender to equip gems during preparation or see its sell
 refund. Use the shortcut on a defender card to pick it, **P** to pause, or

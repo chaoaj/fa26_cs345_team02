@@ -52,14 +52,16 @@ export function readSettings() {
       return {
         sound: saved.sound === true,
         reduceMotion: saved.reduceMotion === true,
+        timedWaves: saved.timedWaves === true,
       };
     }
     return {
       sound: window.sessionStorage.getItem("bugs-sound") === "on",
       reduceMotion: false,
+      timedWaves: false,
     };
   } catch {
-    return { sound: false, reduceMotion: false };
+    return { sound: false, reduceMotion: false, timedWaves: false };
   }
 }
 

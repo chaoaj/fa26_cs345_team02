@@ -9,7 +9,12 @@ import {
   UPGRADE_COSTS,
   towerAtLevel,
 } from "./towers.js";
-import { createWaveSystem, stageScaling } from "./waves.js";
+import {
+  createWaveSystem,
+  PREPARATION_MS,
+  stageScaling,
+  WAVES_PER_STAGE,
+} from "./waves.js";
 import { createOffers, GEMS } from "./rewards.js";
 
 // One run owns the board, currencies and wave clock for the lifetime of a game.
@@ -57,6 +62,7 @@ export function createRun(energy, { random = Math.random, checkpoint } = {}) {
   const tileHeight = boardHeight / rows;
   const rightEdge = boardX + boardWidth;
   let fixedIncomeMs = checkpoint?.fixedIncomeMs ?? 0;
+  let preparationMs = checkpoint?.preparationMs ?? PREPARATION_MS;
   if (checkpoint) {
     energy.restoreRun(
       checkpoint.wallet,
@@ -276,7 +282,8 @@ export function createRun(energy, { random = Math.random, checkpoint } = {}) {
     else if (kind === "upgrade") applyUpgrade(key, upgradeOffer(key));
     else if (kind === "passive") passives.add(key);
     else if (kind === "energy") energy.addEnergy(offer.amount);
-    else if (kind === "gold") energy.addGold(offer.amount);
+    else if (kind === "gold" || kind === "exchange")
+      energy.addGold(offer.amount);
   }
 
   function chooseReward(offer) {
@@ -289,11 +296,15 @@ export function createRun(energy, { random = Math.random, checkpoint } = {}) {
     rewards = [];
     grant(offer);
     waves.advanceAfterReward();
+    preparationMs = PREPARATION_MS;
     return true;
   }
 
   function openShop() {
-    if (waves.getPhase() !== "preparation" || waves.getWave() !== 3)
+    if (
+      waves.getPhase() !== "preparation" ||
+      waves.getWave() !== WAVES_PER_STAGE
+    )
       return false;
     // Stock persists when leaving and reopening within this preparation.
     stock ??= offerOptions(true);
@@ -302,14 +313,23 @@ export function createRun(energy, { random = Math.random, checkpoint } = {}) {
   }
 
   function buy(offer) {
-    if (!shopping || !stock.includes(offer) || !canBuy(offer)) return false;
-    stock.splice(stock.indexOf(offer), 1);
-    energy.trySpendGold(offer.cost);
+    const index = stock?.indexOf(offer) ?? -1;
+    if (!shopping || index < 0 || !canBuy(offer)) return false;
+    stock.splice(index, 1);
+    const paid =
+      offer.kind === "exchange"
+        ? energy.trySpend(offer.cost)
+        : energy.trySpendGold(offer.cost);
+    if (!paid) {
+      stock.splice(index, 0, offer);
+      return false;
+    }
     grant(offer);
     return true;
   }
 
   function canBuy(offer) {
+    if (offer.kind === "exchange") return energy.canAfford(offer.cost);
     if (!eligible(offer) || energy.getGold() < offer.cost) return false;
     if (offer.kind !== "tower") return true;
     const unowned = Object.keys(UNLOCKABLE_TOWERS).filter(
@@ -438,17 +458,23 @@ export function createRun(energy, { random = Math.random, checkpoint } = {}) {
       projectiles.length = 0;
       stats.wavesSurvived++;
       for (const unit of units) unit.health = types[unit.type].durability;
-      energy.addGold(ENERGY_CONFIG.waveGold);
+      energy.addGold(ENERGY_CONFIG.waveGold + waves.getChallengeBonus());
       if (waves.getPhase() === "rewards") rewards = offerOptions();
     }
   }
 
-  function update(deltaMs) {
+  function update(deltaMs, timedWaves = false) {
     // Small steps keep projectile hits and contact damage consistent on slow
     // frames. Stop immediately if this frame reaches preparation or an ending.
     if (!Number.isFinite(deltaMs) || deltaMs <= 0) return;
-    if (waves.getPhase() === "preparation" && !shopping)
-      advancePlacementCooldowns(deltaMs);
+    if (waves.getPhase() === "preparation" && !shopping) {
+      const ready = timedWaves ? Math.min(preparationMs, deltaMs) : deltaMs;
+      advancePlacementCooldowns(ready);
+      if (!timedWaves) return;
+      preparationMs -= ready;
+      deltaMs -= ready;
+      if (preparationMs === 0) startWave();
+    }
     while (deltaMs > 0 && waves.getPhase() === "combat") {
       const stepMs = Math.min(deltaMs, 50);
       advancePlacementCooldowns(stepMs);
@@ -471,6 +497,7 @@ export function createRun(energy, { random = Math.random, checkpoint } = {}) {
       shopping,
       nextGemId,
       fixedIncomeMs,
+      preparationMs,
       ...captureBattle(units, aliens, projectiles),
     };
   }
@@ -505,6 +532,10 @@ export function createRun(energy, { random = Math.random, checkpoint } = {}) {
     get stock() {
       return stock ?? [];
     },
+    get preparationMs() {
+      return preparationMs;
+    },
+    chooseChallenge: (key) => !shopping && waves.chooseChallenge(key),
     canBuy,
     openShop,
     closeShop() {

@@ -393,6 +393,19 @@ body {
   background: #88b87b;
 }
 
+.wave-clock {
+  grid-column: 1 / -1;
+  margin-top: 0.16rem;
+  color: var(--green);
+  font: 700 0.95rem var(--pixel);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wave-clock[data-urgent="true"] {
+  color: #ffc08d;
+}
+
 .battle-surface {
   position: relative;
   isolation: isolate;
@@ -646,6 +659,7 @@ body {
 
 .wave-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
@@ -1341,6 +1355,116 @@ body {
   font: 700 0.98rem var(--pixel);
 }
 
+.old-price {
+  margin-right: 0.42em;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.scout-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.game-shell .scout-option {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.65rem 0.5rem;
+  border: 1px solid #557557;
+  background: #233b2c;
+  color: #f5edd2;
+  font: 700 1.18rem / 1.05 var(--pixel);
+}
+
+.game-shell .scout-option:hover {
+  background: #354e34;
+}
+
+.game-shell .scout-option[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: #403c26;
+  box-shadow: inset 0 -2px #d3a450;
+}
+
+.scout-detail,
+.scout-roster,
+.merchant-trade p {
+  color: var(--muted);
+  font:
+    500 0.8rem / 1.25 "DM Sans",
+    system-ui,
+    sans-serif;
+}
+
+.scout-bonus,
+.raid-earned,
+.merchant-trade h3 {
+  color: var(--gold);
+  font: 700 1rem var(--pixel);
+}
+
+.game-dialog .raid-earned {
+  margin-top: 0.44rem;
+}
+
+.scout-lanes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.32rem;
+  padding: 0;
+  margin: 0.92rem 0 0;
+  list-style: none;
+}
+
+.scout-lanes li {
+  display: grid;
+  gap: 0.16rem;
+  align-content: start;
+  padding: 0.3rem 0.1rem;
+  border: 1px solid #5a7055;
+  background: #17291f;
+  font-size: 0.68rem;
+}
+
+.scout-lanes strong {
+  color: var(--green);
+  font: 700 1.24rem var(--pixel);
+}
+
+.scout-lanes em {
+  color: var(--gold);
+  font-style: normal;
+}
+
+.scout-roster {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 1.25rem;
+  margin: 0.85rem 0 0;
+  text-align: left;
+}
+
+.merchant-trade {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  padding: 0.6rem;
+  border: 1px solid #877249;
+  background: #2c3326;
+  text-align: left;
+}
+
+.merchant-trade p {
+  margin-top: 0.22rem;
+  color: var(--ink);
+}
+
 .game-dialog > .primary {
   margin-top: 0.75rem;
 }
@@ -1627,6 +1751,14 @@ body {
 }
 
 @media (max-width: 530px) {
+  .scout-choices {
+    grid-template-columns: 1fr;
+  }
+
+  .scout-lanes {
+    gap: 0.2rem;
+  }
+
   .game-header {
     flex-wrap: wrap;
     gap: 0.8rem;

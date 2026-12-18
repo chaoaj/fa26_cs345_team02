@@ -1,4 +1,4 @@
-// Manual wave progression: five stages of three waves.
+import { addReinforcements, waveChallenges } from "./wave-challenges.js";
 
 export const WAVE_PLAN = [
   // Stage 1
@@ -36,6 +36,7 @@ export const WAVE_PLAN = [
 export const STAGE_COUNT = WAVE_PLAN.length;
 export const WAVES_PER_STAGE = 3;
 export const TOTAL_WAVES = STAGE_COUNT * WAVES_PER_STAGE;
+export const PREPARATION_MS = 30000;
 
 // Every alien gets tougher after stage 1.
 export function stageScaling(stage) {
@@ -113,26 +114,41 @@ export function createWaveSystem({
   let formation =
     checkpoint?.formation.slice() ??
     enemiesForWave(waveNumber, laneCount, random);
+  const stage = () => Math.ceil(waveNumber / WAVES_PER_STAGE);
+  let challenges = waveChallenges(stage(), laneCount);
+  let challenge = checkpoint?.challenge ?? "standard";
+  let nextFormation = addReinforcements(formation, challenges[challenge]);
 
   return {
-    getStage: () => Math.ceil(waveNumber / WAVES_PER_STAGE),
+    getStage: stage,
     getWave: () => ((waveNumber - 1) % WAVES_PER_STAGE) + 1,
     getWaveNumber: () => waveNumber,
     getPhase: () => phase,
     getPendingCount: () => pending.length,
-    getFormation: () => formation.map((spawn) => ({ ...spawn })),
+    getFormation: () => nextFormation.map((spawn) => ({ ...spawn })),
+    getChallenge: () => challenge,
+    getChallengeBonus: () => challenges[challenge].bonusGold,
     checkpoint: () => ({
       waveNumber,
       phase,
       elapsedMs,
+      challenge,
       pending: pending.map((spawn) => ({ ...spawn })),
       formation: formation.map((spawn) => ({ ...spawn })),
     }),
 
+    chooseChallenge(key) {
+      if (phase !== "preparation" || !Object.hasOwn(challenges, key))
+        return false;
+      challenge = key;
+      nextFormation = addReinforcements(formation, challenges[key]);
+      return true;
+    },
+
     startWave() {
       if (phase !== "preparation") return false;
       elapsedMs = 0;
-      pending = [...formation];
+      pending = [...nextFormation];
       phase = "combat";
       return true;
     },
@@ -172,6 +188,9 @@ export function createWaveSystem({
       if (phase !== "rewards") return false;
       waveNumber++;
       formation = enemiesForWave(waveNumber, laneCount, random);
+      challenges = waveChallenges(stage(), laneCount);
+      challenge = "standard";
+      nextFormation = formation;
       phase = "preparation";
       return true;
     },

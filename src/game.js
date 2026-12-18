@@ -44,7 +44,6 @@ export function createGame(energy = createEnergySystem(ENERGY_CONFIG)) {
   function start() {
     if (run.startWave()) {
       lastFrame = performance.now();
-      sound.play("wave");
     }
     view.update();
   }
@@ -118,13 +117,15 @@ export function createGame(energy = createEnergySystem(ENERGY_CONFIG)) {
     p.draw = () => {
       if (!playing) return;
       const now = performance.now();
-      const deltaMs = view.suspended ? 0 : now - lastFrame;
-      run.update(deltaMs);
+      const deltaMs = view.suspended || document.hidden ? 0 : now - lastFrame;
+      run.update(deltaMs, values.timedWaves);
       lastFrame = now;
       const phase = run.waves.getPhase();
       if (phase !== lastPhase) {
         if (phase === "victory" || phase === "defeat") sound.play(phase);
         else if (phase === "rewards") sound.play("claim");
+        else if (phase === "combat" && lastPhase === "preparation")
+          sound.play("wave");
         lastPhase = phase;
       }
       view.update();
@@ -134,11 +135,17 @@ export function createGame(energy = createEnergySystem(ENERGY_CONFIG)) {
     };
   });
 
+  function refreshClock() {
+    lastFrame = performance.now();
+  }
+  document.addEventListener("visibilitychange", refreshClock);
+
   const removeSketch = game.remove.bind(game);
   game.remove = () => {
     title.destroy();
     view.destroy();
     sound.destroy();
+    document.removeEventListener("visibilitychange", refreshClock);
     document.body.removeAttribute("data-reduce-game-motion");
     removeSketch();
   };

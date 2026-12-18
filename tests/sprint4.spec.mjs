@@ -256,6 +256,18 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
       await page.getByText("Incoming wave", { exact: true }).click();
       await expect(page.getByText(/Bulwark — Absorbs/)).toBeVisible();
       await page.getByRole("button", { name: "Merchant", exact: true }).click();
+      const trade = decisions.getByRole("button", {
+        name: "Trade 30 Energy for 6 Gold",
+      });
+      await expect(trade).toBeEnabled();
+      const beforeTrade = {
+        gold: Number(await gold.textContent()),
+        energy: Number(await energy.textContent()),
+      };
+      await trade.click();
+      await expect(gold).toHaveText(String(beforeTrade.gold + 6));
+      await expect(energy).toHaveText(String(beforeTrade.energy - 30));
+      await expect(trade).toHaveCount(0);
       const supply = decisions.getByRole("button", {
         name: "Energy cache · 7 Gold",
       });

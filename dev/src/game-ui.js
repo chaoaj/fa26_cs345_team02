@@ -66,6 +66,7 @@ export function settingsControls(settings) {
   for (const [key, name] of [
     ["sound", "Sound effects"],
     ["reduceMotion", "Reduce motion"],
+    ["timedWaves", "Timed waves"],
   ]) {
     const label = element("label", "setting-row");
     const checkbox = element("input");
@@ -91,11 +92,11 @@ export function fieldGuide() {
     ],
     [
       "Start combat",
-      "Check the incoming wave, then press Start Wave. Aliens enter from the right. A breach ends the run.",
+      "Scout the incoming lanes or choose a tougher raid for bonus Gold. Press Start Wave when ready. A breach of the colony ends the run.",
     ],
     [
       "Get stronger",
-      "Pick a reward after each wave. Spend Gold on upgrades or at the merchant before boss waves.",
+      "Pick a reward after each wave. Before a boss wave, the merchant sells supplies and trades surplus Energy for Gold.",
     ],
     [
       "Manage defenders",
@@ -353,7 +354,10 @@ export function offerCards(offers, { shopping, purchase, canBuy }) {
         shopping ? offer.cost + " Gold" : "Pick reward",
       ),
     );
-    card.lastElementChild.setAttribute("aria-hidden", "true");
+    const price = card.lastElementChild;
+    if (shopping && offer.listPrice > offer.cost)
+      price.prepend(element("del", "old-price", offer.listPrice + " Gold"));
+    price.setAttribute("aria-hidden", "true");
     deck.append(card);
   }
   return deck;

@@ -127,6 +127,23 @@ pages share a save, and the production page has its own.
 open rewards or merchant offers. `run-checkpoint.js` validates the save and
 recreates live enemies and shots. Loading a fight restores it paused.
 
+## Wave scouting and the merchant
+
+`waves.js` holds the base formations. `wave-challenges.js` adds flanking
+Scouts or a column of Shellbacks to the formation the player previews.
+Clear the whole raid to earn its bonus Gold. Timed waves give 30 seconds to
+prepare. The clock holds in game menus, at the merchant, and in a hidden tab.
+
+The merchant rolls new stock before each boss wave. One item is discounted,
+and each visit lets the player trade 30 Energy for 6 Gold once. Opening the
+same shop again preserves purchases and trade availability.
+
+These mechanics adapt the risk and reward of wave planning and the separate
+roles of buying supplies and trading surplus resources in The King Is
+Watching. [Wave prophecy](https://thekingiswatching.wiki.gg/wiki/Prophecy),
+[Trader](https://thekingiswatching.wiki.gg/wiki/Trader), and
+[Market](https://thekingiswatching.wiki.gg/wiki/Market).
+
 The new backdrop lives at `images/background/colony-glade.webp` and
 `dev/images/background/colony-glade.webp`. It was generated with the built-in
 image tool and encoded locally as WebP.

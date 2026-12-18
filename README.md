@@ -65,10 +65,24 @@ Keep the terminal open while playing. Press **Ctrl+C** in it to stop the server
 | Open the standalone dev page | Open <http://127.0.0.1:8080/dev/>                        |
 
 Development uses `dev/src/game.js`; production keeps `src/game.js` separately.
-Choose a tower in the sidebar and click an empty tile. Press **Start Wave** when
-your lanes are ready. Energy arrives during combat, and defeated aliens earn you
-Gold. Between waves, open **Tower upgrades** to see what your Gold can buy.
-**Pause** freezes the battle until you press **Resume**.
+Pick **New Game** from the title screen or **Continue** to load your save.
+Pick a defender in **Build**, then choose an empty tile. Open **Scout Wave** to
+see where enemies will enter. A **Flank Raid** or **Armored Column** adds a
+tougher formation and pays bonus Gold if you win. Press **Start Wave** when
+ready, or turn on **Timed waves** in Settings for 30 seconds to prepare.
+
+Honey Hives make Energy while you fight. The **Merchant** visits before
+each boss wave with a discounted item and a one-time trade of 30 Energy
+for 6 Gold.
+
+Select a placed defender to equip gems during preparation or see its sell
+refund. Use the shortcut on a defender card to pick it, **P** to pause, or
+**Esc** to cancel placement. The **?** opens the field guide, and **♫** turns
+on arcade sounds.
+
+Open **Game Menu** and choose **Save Game** to save during a wave or between
+waves. The game keeps one save in that browser. When you continue a saved
+battle, it starts paused so you can look at the board before resuming.
 
 The original click-to-collect demo is still available in the [Energy lab](docs/energy-prototype.md).
 

@@ -21,12 +21,17 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
 
     const response = await page.goto(path);
     expect(response?.ok()).toBeTruthy();
+    await page.getByRole("button", { name: "New Game", exact: true }).click();
     await expect(page.locator("canvas")).toBeVisible();
     await page.waitForFunction(async () => {
       const entry = globalThis.document.querySelector('script[type="module"]');
       const { game } = await import(entry.src);
       return game.frameCount >= 3;
     });
+    await expect(page.locator(".battle-surface")).toHaveAttribute(
+      "data-artwork",
+      "ready",
+    );
     // Running frames alone cannot detect a blank green battlefield.
     await expect
       .poll(() =>

@@ -1,17 +1,27 @@
-html,
-body {
-  margin: 0;
-  padding: 0;
+@font-face {
+  font-family: "Pixelify Sans";
+  src: url("fonts/pixelify-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
 }
 
-canvas {
-  display: block;
+@font-face {
+  font-family: "DM Sans";
+  src: url("fonts/dm-sans.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
 }
 
 body {
   background: #f1f6ef;
   color: #153d2b;
-  font-family: system-ui, sans-serif;
+  font-family: "DM Sans", system-ui, sans-serif;
 }
 
 .energy-demo {
@@ -46,45 +56,1892 @@ body {
   cursor: default;
 }
 
-.run-panel {
-  padding: 0.75rem 1rem;
-  background: #f1f6ef;
+.game-mode {
+  color-scheme: dark;
+  color: #eff2df;
+  background:
+    radial-gradient(ellipse at 31% 0%, #283922 0, transparent 52%),
+    radial-gradient(ellipse at 94% 53%, #211c2c 0, transparent 45%), #101713;
 }
 
-.run-controls,
-.upgrades {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
+.game-shell {
+  --ink: #eff2df;
+  --muted: #aebfa9;
+  --green: #c8f28a;
+  --gold: #f4d16c;
+  --lavender: #d8c0ee;
+  --ground: #19271f;
+  --line: #3b503d;
+  --pixel: "Pixelify Sans", monospace;
+  box-sizing: border-box;
+  width: min(1392px, 100%);
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2.6rem) clamp(0.85rem, 3.5vw, 3.2rem) 1.5rem;
 }
 
-.run-panel button,
-.run-panel summary {
+.game-shell *,
+.game-shell *::before,
+.game-shell *::after {
+  box-sizing: border-box;
+}
+
+.game-shell[hidden],
+.game-shell [hidden] {
+  display: none !important;
+}
+
+.game-shell h1,
+.game-shell h2,
+.game-shell h3,
+.game-shell p {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.game-shell button,
+.game-shell select {
   font: inherit;
+  color: inherit;
+}
+
+.game-shell button:not(:disabled),
+.game-shell summary,
+.game-shell select {
   cursor: pointer;
 }
 
-.run-panel button {
-  background: #dcf1cd;
-  color: #153d2b;
-  border: 1px solid #50774f;
-  border-radius: 6px;
-  padding: 0.35rem 0.75rem;
+.game-shell button:focus-visible,
+.game-shell select:focus-visible,
+.game-shell summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
-.run-panel button:disabled {
-  opacity: 0.55;
-  cursor: default;
+.game-header,
+.game-brand,
+.game-wallet,
+.resource {
+  display: flex;
+  align-items: center;
 }
 
-.run-panel details {
-  margin-top: 0.5rem;
+.game-header {
+  justify-content: space-between;
+  min-height: 62px;
+  margin-bottom: 1.5rem;
+  gap: 1rem;
 }
-.upgrades {
-  margin-top: 0.5rem;
+
+.game-brand {
+  gap: 0.8rem;
+  min-width: 0;
 }
-.upgrades p {
-  margin: 0.25rem 0;
+
+.brand-badge,
+.workbench-icon,
+.encounter-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  background: #253b25;
+  border: 1px solid #4a6643;
+  box-shadow:
+    inset 0 -3px #172a1a,
+    2px 2px #0d160e;
+}
+
+.brand-badge {
+  width: 55px;
+  height: 55px;
+  clip-path: polygon(
+    7px 0,
+    calc(100% - 7px) 0,
+    calc(100% - 7px) 3px,
+    100% 3px,
+    100% calc(100% - 7px),
+    calc(100% - 3px) calc(100% - 7px),
+    calc(100% - 3px) 100%,
+    7px 100%,
+    7px calc(100% - 3px),
+    0 calc(100% - 3px),
+    0 7px,
+    7px 7px
+  );
+}
+
+.brand-badge img {
+  width: 34px;
+  height: 34px;
+}
+
+.game-brand h1 {
+  margin-top: -3px;
+  color: var(--green);
+  font: 700 clamp(2.05rem, 4.3vw, 3.4rem) / 0.94 var(--pixel);
+  white-space: nowrap;
+  text-shadow: 0 3px #101b10;
+}
+
+.game-brand h1 span {
+  margin-inline: 1px;
+  color: #eee4ad;
+  font-size: 0.58em;
+}
+
+.game-brand h1 em {
+  color: var(--lavender);
+  font-style: normal;
+}
+
+.game-wallet {
+  gap: 0.6rem;
+}
+
+.resource {
+  min-width: 109px;
+  gap: 0.55rem;
+  padding: 0.42rem 0.65rem;
+  background: #1a291d;
+  border: 1px solid #44603b;
+  box-shadow:
+    inset 0 -2px #142017,
+    2px 2px #0d140d;
+}
+
+.resource.gold {
+  background: #2a2719;
+  border-color: #665335;
+}
+
+.resource-icon {
+  width: 29px;
+  height: 29px;
+}
+
+.resource-icon img {
+  width: 100%;
+  height: 100%;
+}
+
+.resource > div > span {
+  display: block;
+  margin-bottom: 1px;
+  color: #c7d7b9;
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.resource output {
+  display: block;
+  color: #defba7;
+  font: 700 1.65rem / 0.9 var(--pixel);
+  font-variant-numeric: tabular-nums;
+}
+
+.resource.gold output {
+  color: #ffdd82;
+}
+
+.game-shell .icon-button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: 1px solid #455744;
+  background: #1b2a20;
+  box-shadow:
+    0 3px #0c150f,
+    inset 0 1px #60765a;
+  color: #e9eed4;
+  font: 700 1.35rem var(--pixel);
+}
+
+.game-shell .icon-button:hover,
+.game-shell .icon-button[aria-pressed="true"] {
+  background: #37523a;
+  color: var(--green);
+}
+
+.game-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(248px, 310px);
+  align-items: stretch;
+  gap: 1.2rem;
+}
+
+.framed-panel {
+  min-width: 0;
+  background: var(--ground);
+  border: 1px solid #4b6147;
+  border-image: url("./images/hearthmark/panel_wood_b.png") 8 / 10px round;
+  image-rendering: pixelated;
+  box-shadow:
+    inset 0 2px #52694c,
+    0 0 0 3px #0f1812,
+    0 6px #0c130e;
+}
+
+.battle-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 1rem 0.75rem;
+}
+
+.phase-tag {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--green);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.phase-tag::before,
+.game-footer i {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  box-shadow: 0 0 12px currentColor;
+  content: "";
+}
+
+.game-shell[data-phase="combat"] .phase-tag {
+  color: #f9b481;
+}
+
+.game-shell[data-phase="defeat"] .phase-tag {
+  color: #f59a93;
+}
+
+.battle-header h2,
+.workbench-header h2 {
+  margin-top: 2px;
+  color: #f2f3dc;
+  font: 700 clamp(1.5rem, 3vw, 2.25rem) / 0.96 var(--pixel);
+}
+
+.wave-meter {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.18rem 0.75rem;
+  text-align: right;
+}
+
+.stage-count {
+  color: #aebfa6;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.wave-count {
+  color: var(--gold);
+  font: 700 1.2rem var(--pixel);
+  white-space: nowrap;
+}
+
+.wave-markers {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  grid-column: 1 / -1;
+  gap: 7px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wave-markers li {
+  width: 23px;
+  height: 6px;
+  border: 1px solid #628061;
+  background: #283e30;
+}
+
+.wave-markers li:last-child {
+  border-color: #af89c4;
+  transform: skewX(-17deg);
+}
+
+.wave-markers li[data-stage="current"] {
+  border-color: #f3dc95;
+  background: #e9b956;
+}
+
+.wave-markers li[data-stage="cleared"] {
+  border-color: #d2e6aa;
+  background: #88b87b;
+}
+
+.wave-clock {
+  grid-column: 1 / -1;
+  margin-top: 0.16rem;
+  color: var(--green);
+  font: 700 0.95rem var(--pixel);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wave-clock[data-urgent="true"] {
+  color: #ffc08d;
+}
+
+.battle-surface {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: var(--field-ratio);
+  min-height: 180px;
+  overflow: hidden;
+  background: #293826;
+  border-block: 1px solid #4b6040;
+}
+
+.battle-surface > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  image-rendering: pixelated;
+  z-index: -1;
+}
+
+.pixel-icon {
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+.cell-grid {
+  display: grid;
+  position: absolute;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+}
+
+.game-shell .field-tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  outline-offset: -2px;
+  touch-action: manipulation;
+}
+
+.field-tile[data-target="ready"] {
+  outline: 2px solid #d6ff9b;
+  background: #d4ff8a32;
+}
+
+.field-tile[data-target="invalid"] {
+  outline: 2px solid #ffb0a2;
+  background: #791f375e;
+}
+
+.field-tile[data-target="invalid"]::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff4e0;
+  font: 700 clamp(0.9rem, 2vw, 1.5rem) var(--pixel);
+  text-shadow: 1px 2px #431b1c;
+  content: "×";
+}
+
+.field-tile[data-selected="true"],
+.field-tile[data-target="inspect"] {
+  outline: 2px solid #e0c0fa;
+  background: #dab1ef24;
+}
+
+.field-tile[data-target="sell"] {
+  outline: 2px solid #ffcb83;
+  background: #f6b26b39;
+}
+
+.lane-labels {
+  position: absolute;
+  display: grid;
+  align-items: center;
+  left: 8.3%;
+  font-size: clamp(0.6rem, 1.4vw, 0.84rem);
+  font-weight: 800;
+  color: #f4e6ac;
+  text-shadow: 1px 1px #271e11;
+  pointer-events: none;
+}
+
+.lane-labels span {
+  display: grid;
+  place-items: center;
+  width: 1.25em;
+  height: 1.3em;
+  background: #1a2a20b8;
+  border: 1px solid #9c996765;
+}
+
+.map-legend {
+  display: flex;
+  justify-content: space-between;
+  position: absolute;
+  inset: auto 0.7rem 0.55rem;
+  pointer-events: none;
+}
+
+.map-legend span {
+  padding: 3px 7px;
+  color: #ffe8a4;
+  background: #131c15d9;
+  border: 1px solid #967b57;
+  font: 700 clamp(0.64rem, 1.2vw, 0.92rem) var(--pixel);
+}
+
+.map-legend span:last-child {
+  border-color: #9372bb;
+  color: #e8cfff;
+}
+
+.boss-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+  position: absolute;
+  z-index: 2;
+  top: 0.5rem;
+  left: 5%;
+  right: 5%;
+  pointer-events: none;
+}
+
+.boss-meter {
+  display: grid;
+  flex: 0 1 155px;
+  gap: 0.2rem;
+  padding: 3px 6px;
+  color: #fff0d9;
+  background: #291a2aef;
+  border: 1px solid #b477a6;
+  font: 700 0.76rem var(--pixel);
+}
+
+.boss-meter progress {
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border: 0;
+  border-radius: 0;
+  background: #351e33;
+  color: #ef9d93;
+}
+
+.boss-meter progress::-webkit-progress-bar {
+  background: #351e33;
+}
+
+.boss-meter progress::-webkit-progress-value {
+  background: #ef9d93;
+}
+
+.boss-meter progress::-moz-progress-bar {
+  background: #ef9d93;
+}
+
+.battle-console {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 73px;
+  padding: 0.7rem 0.92rem;
+  gap: 0.65rem;
+}
+
+.encounter {
+  display: flex;
+  gap: 0.68rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.encounter-icon,
+.workbench-icon {
+  width: 38px;
+  height: 38px;
+}
+
+.encounter-icon {
+  background: #34263e;
+  border-color: #795989;
+  box-shadow: inset 0 -3px #251d34;
+}
+
+.encounter-icon img,
+.workbench-icon img {
+  width: 25px;
+  height: 25px;
+}
+
+.encounter-copy {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.81rem;
+  line-height: 1.25;
+}
+
+.encounter-copy strong {
+  display: block;
+  color: var(--ink);
+}
+
+.incoming-detail summary {
+  display: grid;
+  padding: 3px 0;
+}
+
+.incoming-detail summary strong::after {
+  margin-left: 0.35em;
+  color: var(--lavender);
+  font-size: 0.8em;
+  content: "+";
+}
+
+.incoming-detail[open] summary strong::after {
+  content: "−";
+}
+
+.incoming-detail ul {
+  position: absolute;
+  z-index: 3;
+  left: 0.9rem;
+  bottom: calc(100% - 9px);
+  max-width: calc(100% - 1.8rem);
+  max-height: min(45vh, 21rem);
+  overflow: auto;
+  padding: 0.65rem 1rem 0.65rem 1.85rem;
+  margin: 0;
+  border: 1px solid #8a659d;
+  color: #f0dcfb;
+  background: #251f2e;
+  box-shadow: 2px 3px #0e150e;
+}
+
+.incoming-detail li {
+  padding-block: 0.18rem;
+}
+
+.wave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.game-shell .game-button {
+  --button-normal: url("./images/hearthmark/button_a_wood_normal.png");
+  --button-hover: url("./images/hearthmark/button_a_wood_hover.png");
+  --button-pressed: url("./images/hearthmark/button_a_wood_pressed.png");
+  --button-disabled: url("./images/hearthmark/button_a_wood_disabled.png");
+  padding: 0.48rem 0.7rem;
+  min-height: 37px;
+  border: 1px solid #61745a;
+  border-radius: 0;
+  background: #283d2d;
+  border-image: var(--button-normal) 4 4 5 4 fill / 8px 8px 10px 8px stretch;
+  image-rendering: pixelated;
+  color: #fff1cf;
+  font-weight: 750;
+  font-size: 0.85rem;
+}
+
+.game-shell .game-button:not(:disabled):hover {
+  border-color: #9ab981;
+  background: #354f39;
+  border-image-source: var(--button-hover);
+  color: #281b11;
+}
+
+.game-shell .game-button:not(:disabled):active,
+.game-shell .icon-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px #101810;
+}
+
+.game-shell .game-button:disabled {
+  border-image-source: var(--button-disabled);
+  opacity: 0.65;
+}
+
+.game-shell .game-button.primary {
+  --button-normal: url("./images/hearthmark/button_a_parchment_normal.png");
+  --button-hover: url("./images/hearthmark/button_a_parchment_hover.png");
+  --button-pressed: url("./images/hearthmark/button_a_parchment_pressed.png");
+  --button-disabled: url("./images/hearthmark/button_a_parchment_disabled.png");
+  padding: 0.56rem 1rem;
+  color: #231b0b;
+  border-color: #ffdfa0;
+  background: #f1cb60;
+  font: 700 clamp(1.05rem, 2vw, 1.34rem) / 1 var(--pixel);
+  white-space: nowrap;
+}
+
+.wave-actions .primary span {
+  margin-right: 0.17em;
+  font-size: 0.77em;
+}
+
+.game-shell .game-button.primary:not(:disabled):hover {
+  color: #231b0b;
+  border-color: #fff2cf;
+  background: #ffdb78;
+}
+
+.game-shell .game-button:not(:disabled):active,
+.game-shell .game-button[aria-pressed="true"] {
+  border-image-source: var(--button-pressed);
+  color: #fff1cf;
+}
+
+.game-shell .game-button.primary:not(:disabled):active {
+  color: #231b0b;
+}
+
+.game-shell .merchant {
+  border-color: #937b5f;
+  background: #3f3327;
+  color: #ffe4a9;
+}
+
+.workbench {
+  display: flex;
+  flex-direction: column;
+  max-height: 690px;
+  padding: 0.83rem;
+  background: linear-gradient(#1c2a22, #17241c);
+}
+
+.workbench-header {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+
+.workbench-header h2 {
+  font-size: 1.65rem;
+}
+
+.workbench-count {
+  margin-top: 4px !important;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.workbench-nav {
+  display: flex;
+  margin-bottom: 0.78rem;
+  border-bottom: 1px solid #435942;
+  gap: 0.22rem;
+}
+
+.workbench-nav button {
+  flex: 1 1 0;
+  min-height: 32px;
+  padding: 0.36rem 0.32rem;
+  border: 1px solid transparent;
+  border-image: url("./images/hearthmark/tab_wood_inactive.png") 4 4 2 4 fill /
+    6px 6px 3px 6px stretch;
+  border-radius: 0;
+  background: none;
+  color: #f2ddba;
+  font-weight: 750;
+  font-size: 0.77rem;
+  white-space: nowrap;
+}
+
+.workbench-nav button:hover {
+  color: #fff9d9;
+  background: #263b2c;
+}
+
+.workbench-nav button[aria-pressed="true"] {
+  color: #fff4cd;
+  border-bottom-color: #bed982;
+  border-image-source: url("./images/hearthmark/tab_wood_active.png");
+  background: #304832;
+}
+
+.gem-count:not(:empty) {
+  padding: 0 0.24rem;
+  color: #e7ccff;
+  background: #46395a;
+}
+
+.workbench-content {
+  display: grid;
+  align-content: start;
+  gap: 0.62rem;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: #657a58 #1b271e;
+}
+
+.game-shell .defender-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 47px minmax(0, 1fr) 40px;
+  min-height: 90px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.46rem 0.5rem 0.56rem;
+  border: 1px solid #49674a;
+  border-radius: 0;
+  color: var(--ink);
+  text-align: left;
+  background: linear-gradient(100deg, #2c472f, #223628 80%);
+  box-shadow:
+    inset 0 -2px #18281b,
+    inset 0 1px #4b6b43;
+}
+
+.game-shell .defender-card[data-role="Blocking"] {
+  background: linear-gradient(100deg, #493a2d, #302d24 80%);
+  border-color: #6e5940;
+  box-shadow:
+    inset 0 -2px #25271d,
+    inset 0 1px #6d533b;
+}
+
+.game-shell .defender-card[data-role="Economy"] {
+  background: linear-gradient(100deg, #504227, #333323 80%);
+  border-color: #8c7148;
+  box-shadow:
+    inset 0 -2px #2d281a,
+    inset 0 1px #7a6240;
+}
+
+.game-shell .defender-card[data-role="Multi-lane"] {
+  background: linear-gradient(100deg, #264840, #21352d 80%);
+  border-color: #557b69;
+  box-shadow:
+    inset 0 -2px #1a312b,
+    inset 0 1px #496a5c;
+}
+
+.game-shell .defender-card[data-role="Support"] {
+  background: linear-gradient(100deg, #403451, #2d2e37 80%);
+  border-color: #675579;
+  box-shadow:
+    inset 0 -2px #242334,
+    inset 0 1px #5d4d73;
+}
+
+.game-shell .defender-card:not(:disabled):hover,
+.game-shell .defender-card[aria-pressed="true"] {
+  border-color: #d6ee8f;
+  background: linear-gradient(100deg, #4b643a, #2e4a30 80%);
+  box-shadow: inset 0 0 0 1px #7f9d52;
+}
+
+.game-shell .defender-card[data-availability="unaffordable"],
+.game-shell .defender-card[data-availability="cooling"],
+.game-shell .defender-card:disabled {
+  opacity: 0.68;
+}
+
+.portrait {
+  display: grid;
+  place-items: center;
+  width: 47px;
+  height: 47px;
+  background: #111d1599;
+  border: 1px solid #acbfa233;
+  box-shadow: inset 0 -2px #10191099;
+}
+
+.portrait img {
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 2px #0d170c);
+}
+
+.defender-card .portrait {
+  background: #70854e;
+  border-color: #a5b27b;
+  box-shadow: inset 0 -3px #49683e;
+}
+
+.defender-card[data-role="Blocking"] .portrait {
+  background: #8c704e;
+  border-color: #ad8e5c;
+  box-shadow: inset 0 -3px #614b36;
+}
+
+.defender-card[data-role="Economy"] .portrait {
+  background: #85663e;
+  border-color: #ba965f;
+  box-shadow: inset 0 -3px #5c452b;
+}
+
+.defender-card[data-role="Multi-lane"] .portrait {
+  background: #416b60;
+  border-color: #84a991;
+  box-shadow: inset 0 -3px #2c5549;
+}
+
+.defender-card[data-role="Support"] .portrait {
+  background: #6d5685;
+  border-color: #a487b1;
+  box-shadow: inset 0 -3px #4c3e60;
+}
+
+.defender-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.16rem;
+}
+
+.defender-name {
+  display: block;
+  color: var(--ink);
+  font: 700 1.18rem / 0.96 var(--pixel);
+}
+
+.defender-role {
+  color: #f0e4bd;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.12;
+}
+
+.defender-description {
+  display: block;
+  color: #c1cdbc;
+  font-size: 0.69rem;
+  line-height: 1.16;
+}
+
+.defender-price {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 3px 4px 3px 2px;
+  color: #d8ffa3;
+  background: #1a2b1e;
+  border: 1px solid #7c9d5377;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.defender-price img {
+  width: 13px;
+  height: 13px;
+}
+
+.game-shell kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.2rem;
+  padding: 1px 4px;
+  color: #dbe4d1;
+  border: 1px solid #5d7160;
+  background: #202e23;
+  font: 600 0.73rem / 1.15 var(--pixel);
+}
+
+.defender-key {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.48rem;
+}
+
+.lane-tools {
+  margin-top: auto;
+  padding-top: 0.9rem;
+}
+
+.lane-tools h3 {
+  margin-bottom: 0.35rem;
+  color: #e1eccf;
+  font: 700 1.08rem var(--pixel);
+}
+
+.coverage-lanes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.28rem;
+}
+
+.game-shell .coverage-marker {
+  display: grid;
+  align-items: center;
+  padding: 3px 4px;
+  min-height: 31px;
+  border: 1px solid #435542;
+  background: #1e2e23;
+  color: #aebfa9;
+  font-size: 0.67rem;
+}
+
+.game-shell .coverage-marker[data-defended="true"] {
+  border-color: #739757;
+  background: #344c2b;
+  color: #d5f5a1;
+}
+
+.game-shell .coverage-marker:not(:disabled):hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.coverage-marker strong {
+  font-size: 0.8rem;
+}
+
+.lane-tools .coverage-caption {
+  margin-top: 0.36rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.lane-tools:not([hidden]) + .workbench-footer {
+  margin-top: 0;
+}
+
+.workbench-footer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 55px;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.field-feedback {
+  color: var(--muted);
+  font-size: 0.79rem;
+  line-height: 1.2;
+}
+
+.field-feedback[data-tone="bad"] {
+  color: #ffc1ab;
+}
+
+.field-feedback[data-tone="good"] {
+  color: var(--green);
+}
+
+.game-shell .sell-tool {
+  min-height: 30px;
+  padding: 0.32rem 0.55rem;
+  background: #372c24;
+  border-color: #75553d;
+  color: #f7d8ad;
+  box-shadow: inset 0 1px #71533e;
+}
+
+.game-shell .sell-tool[aria-pressed="true"],
+.game-shell .sell-confirm {
+  color: #fff0c4;
+  background: #573c22;
+  border-color: #ab8055;
+}
+
+.game-shell .tower-picker {
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid #526b51;
+  border-radius: 0;
+  background: #1a2b22;
+  font-size: 0.78rem;
+}
+
+.workshop-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.55rem;
+  border: 1px solid #48624b;
+  background: #223428;
+}
+
+.workshop-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+  color: var(--ink);
+  font: 700 1.1rem var(--pixel);
+}
+
+.workshop-heading .portrait {
+  width: 35px;
+  height: 35px;
+}
+
+.workshop-heading img {
+  width: 30px;
+  height: 30px;
+}
+
+.muted,
+.upgrade-preview,
+.workshop-max {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.upgrade-preview,
+.workshop-max {
+  color: var(--green);
+}
+
+.workshop-label {
+  color: var(--lavender);
+  font: 700 1.08rem var(--pixel);
+}
+
+.gem-sockets {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.game-shell .gem-socket {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 2px;
+  color: #a183bf;
+  border: 1px solid #7e6196;
+  border-image: url("./images/hearthmark/slot_normal.png") 2 fill / 4px stretch;
+  image-rendering: pixelated;
+  background: #261f38;
   font-size: 0.9rem;
+}
+
+.game-shell button.gem-socket:not(:disabled):hover {
+  border-image-source: url("./images/hearthmark/slot_selected.png");
+}
+
+.gem-socket img {
+  width: 19px;
+}
+
+.game-shell .gem-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 32px;
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  color: #eee3ff;
+  border: 1px solid #765999;
+  background: #3a294a;
+  font-size: 0.77rem;
+}
+
+.game-shell .gem-option:disabled {
+  opacity: 0.55;
+}
+
+.gem-option img {
+  width: 18px;
+}
+
+.game-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.15rem;
+  color: #aebda6;
+  font-size: 0.72rem;
+}
+
+.game-footer kbd {
+  margin-left: 0.35rem;
+}
+
+.game-footer kbd:first-child,
+.game-footer kbd:nth-child(2) {
+  margin-left: 0;
+}
+
+.game-footer i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-inline-end: 0.25rem;
+  color: #9bd489;
+}
+
+.game-dialog {
+  width: min(690px, calc(100vw - 2.15rem));
+  max-height: calc(100dvh - 2.15rem);
+  padding: clamp(1.05rem, 3vw, 1.8rem);
+  overflow: auto;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 50% 0, #3a4d35, transparent 55%), #1c2a22;
+  border: 2px solid #7b9066;
+  border-image: url("./images/hearthmark/panel_wood_d.png") 8 / 14px round;
+  image-rendering: pixelated;
+  box-shadow:
+    inset 0 0 0 4px #152119,
+    inset 0 0 0 5px #4c654a,
+    0 7px 0 #0c160f,
+    0 25px 65px #030805bd;
+  text-align: center;
+}
+
+.game-dialog::backdrop {
+  backdrop-filter: blur(2px);
+  background: #0a120bd9;
+}
+
+.game-dialog[data-screen="defeat"] {
+  border-color: #a0809b;
+  background:
+    radial-gradient(ellipse at 50% 0, #473548, transparent 65%), #282430;
+}
+
+.game-dialog[data-screen="paused"] {
+  width: min(400px, calc(100vw - 2.15rem));
+}
+
+.game-dialog[data-screen="menu"],
+.game-dialog[data-screen="settings"],
+.game-dialog[data-screen="leave"],
+.title-dialog {
+  width: min(425px, calc(100vw - 2.15rem));
+}
+
+.dialog-heading img {
+  width: 43px;
+  height: 43px;
+  filter: drop-shadow(0 3px #0f1b13);
+}
+
+.dialog-heading h2 {
+  margin-top: 0.4rem;
+  color: #f5e7a9;
+  font: 700 clamp(2.2rem, 5.8vw, 3.8rem) / 0.96 var(--pixel);
+  text-shadow: 0 3px #192619;
+}
+
+.game-dialog .dialog-copy {
+  margin-top: 0.48rem;
+  color: #cbd7c3;
+  font-size: 0.93rem;
+}
+
+.choice-deck,
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 1.15rem 0.5rem;
+}
+
+.game-shell .choice-card {
+  --rarity: #d8d9ba;
+  display: grid;
+  grid-template-rows: auto 52px auto 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: 0.52rem;
+  padding: 0.62rem;
+  min-height: 197px;
+  border: 1px solid #5e7659;
+  border-top: 3px solid var(--rarity);
+  background: #263a2c;
+  box-shadow:
+    inset 0 1px #697c59,
+    0 4px #132017;
+  text-align: center;
+}
+
+.game-shell .choice-card[data-rarity="uncommon"] {
+  --rarity: #b7e887;
+}
+
+.game-shell .choice-card[data-rarity="rare"] {
+  --rarity: #a1d9f3;
+}
+
+.game-shell .choice-card[data-rarity="epic"] {
+  --rarity: #e1b5ff;
+}
+
+.game-shell .choice-card[data-rarity="legendary"] {
+  --rarity: #ffda7e;
+}
+
+.choice-card .portrait {
+  border-image: url("./images/hearthmark/slot_normal.png") 2 / 4px stretch;
+}
+
+.choice-card:not(:disabled):hover .portrait,
+.choice-card:focus-visible .portrait {
+  border-image-source: url("./images/hearthmark/slot_selected.png");
+}
+
+.game-shell .choice-card:disabled {
+  opacity: 0.5;
+}
+
+.game-shell .choice-card:not(:disabled):hover {
+  background: #354f3c;
+  border-color: var(--rarity);
+  transform: translateY(-2px);
+}
+
+.game-shell .choice-card:not(:disabled):active {
+  transform: translateY(2px);
+}
+
+.choice-rarity {
+  color: var(--rarity);
+  font: 700 0.82rem var(--pixel);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.choice-name {
+  color: #f8f2d6;
+  font: 700 1.28rem / 1 var(--pixel);
+}
+
+.choice-description {
+  color: #c8d3c1;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.choice-action {
+  width: 100%;
+  padding: 0.23rem;
+  color: var(--rarity);
+  background: #1d2d22;
+  font: 700 0.98rem var(--pixel);
+}
+
+.old-price {
+  margin-right: 0.42em;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.scout-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.game-shell .scout-option {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.65rem 0.5rem;
+  border: 1px solid #557557;
+  background: #233b2c;
+  color: #f5edd2;
+  font: 700 1.18rem / 1.05 var(--pixel);
+}
+
+.game-shell .scout-option:hover {
+  background: #354e34;
+}
+
+.game-shell .scout-option[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: #403c26;
+  box-shadow: inset 0 -2px #d3a450;
+}
+
+.scout-detail,
+.scout-roster,
+.merchant-trade p {
+  color: var(--muted);
+  font:
+    500 0.8rem / 1.25 "DM Sans",
+    system-ui,
+    sans-serif;
+}
+
+.scout-bonus,
+.raid-earned,
+.merchant-trade h3 {
+  color: var(--gold);
+  font: 700 1rem var(--pixel);
+}
+
+.game-dialog .raid-earned {
+  margin-top: 0.44rem;
+}
+
+.scout-lanes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.32rem;
+  padding: 0;
+  margin: 0.92rem 0 0;
+  list-style: none;
+}
+
+.scout-lanes li {
+  display: grid;
+  gap: 0.16rem;
+  align-content: start;
+  padding: 0.3rem 0.1rem;
+  border: 1px solid #5a7055;
+  background: #17291f;
+  font-size: 0.68rem;
+}
+
+.scout-lanes strong {
+  color: var(--green);
+  font: 700 1.24rem var(--pixel);
+}
+
+.scout-lanes em {
+  color: var(--gold);
+  font-style: normal;
+}
+
+.scout-roster {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 1.25rem;
+  margin: 0.85rem 0 0;
+  text-align: left;
+}
+
+.merchant-trade {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  padding: 0.6rem;
+  border: 1px solid #877249;
+  background: #2c3326;
+  text-align: left;
+}
+
+.merchant-trade p {
+  margin-top: 0.22rem;
+  color: var(--ink);
+}
+
+.game-dialog > .primary {
+  margin-top: 0.75rem;
+}
+
+.dialog-actions,
+.session-actions,
+.settings-options {
+  margin-top: 1rem;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.session-actions,
+.settings-options {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.session-actions .game-button,
+.title-actions .game-button {
+  white-space: normal;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.68rem 0.86rem;
+  background: #253c2d;
+  border: 1px solid #547052;
+  text-align: left;
+}
+
+.setting-row input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+.setting-row input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.title-dialog > .game-button {
+  margin-top: 0.85rem;
+}
+
+.menu-status:not(:empty) {
+  margin-top: 0.65rem;
+  color: #ece0a7;
+  font-size: 0.85rem;
+}
+
+.title-shell {
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+}
+
+.title-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15.5rem, 23rem);
+  align-items: center;
+  gap: clamp(1rem, 5vw, 4rem);
+  min-height: min(650px, 84dvh);
+  padding: clamp(2.2rem, 6vw, 6rem);
+  border: 1px solid #64746c;
+  border-image: url("./images/hearthmark/panel_wood_b.png") 8 / 14px round;
+  background:
+    linear-gradient(90deg, #0b1a10e3, #15291a9e 48%, #211628a8),
+    url("./images/background/colony-glade.webp") center / cover,
+    #192b20;
+  box-shadow:
+    0 14px 0 #0c130d,
+    0 34px 65px #030805d4;
+  image-rendering: pixelated;
+}
+
+.title-name {
+  color: #d5f59a;
+  font: 700 clamp(4rem, 9vw, 8.5rem) / 0.76 var(--pixel);
+  letter-spacing: -0.055em;
+  text-shadow:
+    0.045em 0.065em #243715,
+    0.075em 0.096em #111a11;
+}
+
+.title-name span,
+.title-name em {
+  display: block;
+}
+
+.title-name em {
+  color: #d7aefa;
+  font-style: normal;
+  text-shadow:
+    0.045em 0.065em #4a325c,
+    0.075em 0.096em #161324;
+}
+
+.title-name small {
+  color: #f8df9f;
+  font-size: 0.34em;
+  letter-spacing: 0;
+}
+
+.title-intro .title-subtitle {
+  margin-top: 1rem;
+  color: #e9e5ba;
+  font: 700 clamp(1.1rem, 2.1vw, 1.75rem) var(--pixel);
+}
+
+.title-defenders {
+  display: flex;
+  gap: clamp(0.5rem, 2vw, 1.2rem);
+  align-items: end;
+  margin-top: 1.3rem;
+}
+
+.title-defenders img {
+  width: clamp(45px, 6vw, 86px);
+  height: clamp(40px, 5vw, 68px);
+  object-position: bottom;
+  filter: drop-shadow(2px 4px #10150e);
+}
+
+.title-panel {
+  padding: clamp(1rem, 3vw, 2rem);
+  background: linear-gradient(145deg, #22392a, #19251f);
+  border-image-source: url("./images/hearthmark/panel_wood_d.png");
+}
+
+.title-actions {
+  display: grid;
+  gap: 0.68rem;
+}
+
+.game-shell .title-actions .game-button {
+  min-height: 46px;
+}
+
+.game-shell .title-actions .primary {
+  min-height: 58px;
+  font-size: 1.55rem;
+}
+
+.title-actions .title-save {
+  color: var(--muted);
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.title-secondary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.58rem;
+}
+
+.game-mode[data-reduce-game-motion]
+  .game-shell
+  :is(
+    .game-button,
+    .icon-button,
+    .defender-card,
+    .choice-card,
+    .game-dialog,
+    .title-defenders img
+  ) {
+  animation: none;
+  transition: none;
+  transform: none;
+  translate: none;
+}
+
+.result-stats > div {
+  display: grid;
+  gap: 0.24rem;
+  padding: 0.7rem 0.4rem;
+  border: 1px solid #627458;
+  background: #26362b;
+}
+
+.result-stats strong {
+  color: var(--gold);
+  font: 700 2rem / 0.9 var(--pixel);
+}
+
+.result-stats span {
+  color: var(--ink);
+  font-size: 0.76rem;
+}
+
+.guide-steps {
+  display: grid;
+  gap: 0.72rem;
+  padding-left: 1.4rem;
+  margin: 1.1rem auto 0.5rem;
+  max-width: 29rem;
+  color: var(--muted);
+  text-align: left;
+  font-size: 0.91rem;
+  line-height: 1.35;
+}
+
+.guide-steps strong {
+  color: var(--green);
+  font: 700 1.2rem var(--pixel);
+}
+
+@media (max-width: 950px) {
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(222px, 27%);
+    gap: 0.85rem;
+  }
+
+  .workbench {
+    padding: 0.65rem;
+  }
+
+  .game-shell .defender-card {
+    grid-template-columns: 39px minmax(0, 1fr) 35px;
+  }
+
+  .defender-card .portrait {
+    width: 39px;
+    height: 39px;
+  }
+
+  .defender-card .portrait img {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 740px) {
+  .game-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .workbench {
+    max-height: none;
+  }
+
+  .workbench-content {
+    max-height: min(60vh, 27rem);
+  }
+
+  .game-header {
+    margin-bottom: 0.85rem;
+  }
+
+  .game-dialog::backdrop {
+    backdrop-filter: none;
+  }
+
+  .title-scene {
+    grid-template-columns: 1fr;
+    gap: 1.7rem;
+    min-height: 0;
+    padding: 2rem 1.25rem 1.25rem;
+  }
+
+  .title-intro {
+    text-align: center;
+  }
+
+  .title-defenders {
+    justify-content: center;
+  }
+
+  .title-panel {
+    width: min(100%, 24rem);
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 530px) {
+  .scout-choices {
+    grid-template-columns: 1fr;
+  }
+
+  .scout-lanes {
+    gap: 0.2rem;
+  }
+
+  .game-header {
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    padding-left: 0.25rem;
+  }
+
+  .brand-badge {
+    width: 39px;
+    height: 39px;
+  }
+
+  .brand-badge img {
+    width: 25px;
+    height: 25px;
+  }
+
+  .game-brand h1 {
+    font-size: clamp(1.95rem, 9vw, 2.75rem);
+  }
+
+  .game-wallet {
+    width: 100%;
+    gap: 0.35rem;
+  }
+
+  .resource {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.4rem;
+    gap: 0.32rem;
+  }
+
+  .resource-icon {
+    width: 23px;
+    height: 23px;
+  }
+
+  .resource output {
+    font-size: 1.35rem;
+  }
+
+  .game-shell .icon-button {
+    width: 34px;
+    height: 38px;
+  }
+
+  .battle-header {
+    padding: 0.61rem;
+  }
+
+  .battle-surface {
+    min-height: 196px;
+  }
+
+  .wave-meter {
+    display: flex;
+    gap: 0.26rem;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .battle-console {
+    min-height: 65px;
+    padding: 0.55rem;
+    flex-wrap: wrap;
+    column-gap: 0.45rem;
+  }
+
+  .encounter-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .encounter-icon img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .game-shell .defender-card {
+    min-height: 76px;
+  }
+
+  .game-footer {
+    display: none;
+  }
+
+  .choice-deck {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .game-shell .choice-card {
+    grid-template-columns: 38px 1fr auto;
+    grid-template-rows: auto auto auto;
+    justify-items: start;
+    text-align: left;
+    min-height: 0;
+    column-gap: 0.55rem;
+  }
+
+  .choice-card .portrait {
+    grid-row: 1 / 4;
+    grid-column: 1;
+    width: 36px;
+    height: 36px;
+  }
+
+  .choice-card .choice-rarity,
+  .choice-card .choice-name,
+  .choice-card .choice-description {
+    grid-column: 2;
+  }
+
+  .choice-card .choice-action {
+    grid-column: 3;
+    grid-row: 1 / 4;
+    width: auto;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title-defenders img:nth-child(2) {
+    animation: title-idle 2.2s steps(2) infinite alternate;
+  }
+
+  .title-defenders img:nth-child(3) {
+    animation: title-idle 2.55s steps(2) infinite alternate-reverse;
+  }
+
+  .game-shell .game-button,
+  .game-shell .defender-card,
+  .game-shell .choice-card {
+    transition:
+      transform 120ms ease-out,
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+
+  .game-shell .defender-card:not(:disabled):active {
+    transform: translateY(2px);
+  }
+
+  .game-dialog[open] {
+    animation: dialog-arrival 190ms ease-out;
+  }
+
+  .choice-deck[data-entering] .choice-card {
+    animation: card-arrival 210ms ease-out backwards;
+  }
+
+  .choice-deck[data-entering] .choice-card:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .choice-deck[data-entering] .choice-card:nth-child(3) {
+    animation-delay: 90ms;
+  }
+}
+
+@keyframes title-idle {
+  to {
+    translate: 0 -4px;
+  }
+}
+
+@keyframes dialog-arrival {
+  from {
+    opacity: 0.75;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes card-arrival {
+  from {
+    opacity: 0.55;
+    translate: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-shell button:not(:disabled):hover,
+  .game-shell button:not(:disabled):active {
+    transform: none;
+  }
 }

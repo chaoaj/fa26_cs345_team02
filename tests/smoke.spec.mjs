@@ -27,6 +27,10 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
       const { game } = await import(entry.src);
       return game.frameCount >= 3;
     });
+    await expect(page.locator(".battle-surface")).toHaveAttribute(
+      "data-artwork",
+      "ready",
+    );
     // Running frames alone cannot detect a blank green battlefield.
     await expect
       .poll(() =>

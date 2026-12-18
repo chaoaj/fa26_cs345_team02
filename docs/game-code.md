@@ -8,9 +8,10 @@ production workflow. Work in `dev/` first, then promote finished work separately
 sketch.js                  ← production entry
   └─ src/game.js           ← production game
 dev/sketch.js              ← development entry
-  └─ dev/src/game.js       ← development game and Energy UI
-  └─ dev/src/energy.js     ← Energy operations
-  └─ dev/src/config.js     ← prototype settings
+  ├─ dev/src/game.js       ← game loop
+  ├─ dev/src/run-view.js   ← HUD, board controls, and screens
+  ├─ dev/src/battlefield-art.js ← p5 drawing for the battlefield
+  └─ dev/src/run.js        ← gameplay rules
 ```
 
 The examples below explain the production starter's imports. Use the same
@@ -82,3 +83,18 @@ them directly in the browser, without a build step.
 
 References: [JavaScript modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules)
 and [p5 instance mode](https://p5js.org/reference/p5/p5/).
+
+## Pixel-art interface
+
+The stepped panels and buttons take inspiration from Kenney’s free CC0
+reference pack. The game’s controls and layout use our own CSS.
+[UI Pack – Pixel Adventure](https://kenney.nl/assets/ui-pack-pixel-adventure)
+
+The team’s starting defender sprites are still in use. The bundled Pixelify
+Sans and DM Sans fonts include their licenses under `fonts/` and `dev/fonts/`.
+
+The new backdrop lives at `images/background/colony-glade.webp` and
+`dev/images/background/colony-glade.webp`. It was generated with the built-in
+image tool and encoded locally as WebP.
+
+> Use case: stylized-concept. Asset type: a wide pixel-art battlefield background for the original Bugs vs. Aliens tower-defense game, viewed overhead at a shallow 3/4 angle. Single full-bleed image. At the far left edge a hollow mossy tree stump with a tiny amber-lit insect burrow entrance, at the far right edge a small broken violet alien portal embedded in dark roots. Ferns, tiny honey-colored mushrooms, wildflowers and roots frame the outer edges. Between them, the central 78% of the width is an absolutely open, long, flat rectangular mossy forest clearing with subdued olive and deep forest-green values. It occupies the middle 76% of the height and will have an exact 10-column by 5-row game grid composited over it later. Give the clearing a quiet, medium-dark green surface, soft subtle foliage texture, and no obstacles. Tree silhouettes and forest details arranged along the top and bottom borders. Deep forest emeralds, warm honey-gold lights on the left, cool muted violet-blue light on the right. Crisp handcrafted 32-bit pixel art, rich pixel clustering and readable shapes, retro arcade scale, original environment. Compose for an extra-wide 2:1 centered crop, so essential landmarks and the clearing remain intact when the outer top and bottom are cropped. No UI, no grid lines, no signs or labels, no lettering, no frame, no characters, no watermark.

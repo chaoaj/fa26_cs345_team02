@@ -65,11 +65,13 @@ Keep the terminal open while playing. Press **Ctrl+C** in it to stop the server
 | Open the standalone dev page | Open <http://127.0.0.1:8080/dev/>                        |
 
 Development uses `dev/src/game.js`; production keeps `src/game.js` separately.
-Pick a defender from the sidebar or **Tower pool**, then click an empty tile.
-Check **Incoming wave** before pressing **Start Wave**. Defeated aliens earn Gold,
-which you can spend on upgrades and merchant stock before boss waves. Choose one
-reward after each non-final wave, and equip gems during preparation.
-**Pause** freezes combat. After victory or defeat, **New Run** starts fresh.
+Pick a defender in **Build**, then choose an empty tile. Check **Incoming wave**
+before pressing **Start Wave**. Win Gold in battle and spend it on upgrades
+or merchant stock. Claim one reward after each non-final wave.
+
+Select a placed defender to equip gems during preparation or see its sell
+refund. Press **1–9** to pick a defender, **P** to pause, or **Esc** to cancel
+placement. The **?** opens the field guide, and **♫** turns on arcade sounds.
 
 The original click-to-collect demo is still available in the [Energy lab](docs/energy-prototype.md).
 

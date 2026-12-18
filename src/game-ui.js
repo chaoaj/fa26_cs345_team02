@@ -1,0 +1,273 @@
+import { defenderPortrait } from "./battlefield-art.js";
+import { describeTower } from "./field-guide.js";
+import { pixelUrl } from "./pixel-art.js";
+
+export function element(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+
+export function action(
+  label,
+  activate,
+  { className = "game-button", disabled = false, key = label } = {},
+) {
+  const node = element("button", className, label);
+  node.type = "button";
+  node.disabled = disabled;
+  node.dataset.focusKey = key;
+  node.addEventListener("click", activate);
+  return node;
+}
+
+export function portrait(type, className = "pixel-icon") {
+  const image = element("img", className);
+  image.alt = "";
+  image.draggable = false;
+  image.src = defenderPortrait(type) ?? pixelUrl(type);
+  return image;
+}
+
+function glyph(type) {
+  const frame = element("span", "portrait");
+  frame.append(portrait(type));
+  return frame;
+}
+
+export function defenderCards(run, energy, select) {
+  return Object.entries(run.types).map(([type, defender], index) => {
+    const cooling = !run.placementReady(type);
+    const affordable = energy.canAfford(defender.cost);
+    const card = action(
+      defender.name,
+      (event) => select(type, event.detail === 0),
+      {
+        className: "defender-card",
+        disabled: !run.canBuild(),
+        key: type,
+      },
+    );
+    card.dataset.role = defender.role;
+    card.dataset.availability = cooling
+      ? "cooling"
+      : affordable
+        ? "ready"
+        : "unaffordable";
+    card.setAttribute("aria-pressed", String(run.battlefield.curUnit === type));
+    card.setAttribute("aria-label", "Select " + defender.name);
+    const title = element("span", "defender-name", defender.name);
+    const role = element("span", "defender-role", defender.role);
+    const status = cooling
+      ? "Cooling down"
+      : !affordable
+        ? "Low Energy"
+        : defender.description;
+    const summary = element("span", "defender-copy");
+    summary.append(
+      title,
+      role,
+      element("span", "defender-description", status),
+    );
+    const corner = element("span", "defender-price");
+    corner.append(portrait("energy"), element("span", "", defender.cost));
+    corner.id = "defender-cost-" + type;
+    corner.setAttribute("aria-label", defender.cost + " Energy");
+    const hint = element("kbd", "defender-key", index + 1);
+    card.replaceChildren(glyph(type), summary, corner, hint);
+    summary.id = "defender-info-" + type;
+    card.setAttribute("aria-describedby", summary.id + " " + corner.id);
+    return card;
+  });
+}
+
+export function upgradeCards(run, energy, refresh) {
+  return Object.entries(run.types).map(([type, defender]) => {
+    const card = element("article", "workshop-card");
+    const offer = run.upgradeOffer(type);
+    const heading = element("div", "workshop-heading");
+    heading.append(
+      glyph(type),
+      element("strong", "", defender.name + " · Level " + run.levels[type]),
+    );
+    card.append(heading, element("p", "muted", describeTower(defender)));
+    if (!offer) {
+      card.append(element("p", "workshop-max", "Max level"));
+      return card;
+    }
+    card.append(
+      element("p", "upgrade-preview", "Next: " + describeTower(offer.stats)),
+    );
+    const buy = action(
+      "Level " + offer.level + " · " + offer.cost + " Gold",
+      (event) => {
+        if (event.detail > 1) return;
+        if (run.upgrade(type, offer.level))
+          refresh(defender.name + " upgraded.");
+      },
+      {
+        disabled:
+          run.waves.getPhase() !== "preparation" ||
+          run.shopping ||
+          energy.getGold() < offer.cost,
+        key: type,
+      },
+    );
+    buy.setAttribute("aria-label", "Upgrade " + defender.name);
+    card.append(buy);
+    return card;
+  });
+}
+
+export function gemWorkshop(run, selected, inspect, sell, refresh) {
+  const ui = [];
+  const preparing = run.waves.getPhase() === "preparation" && !run.shopping;
+  const picker = element("select", "tower-picker");
+  picker.dataset.focusKey = "tower-picker";
+  picker.setAttribute("aria-label", "Tower to equip or sell");
+  picker.add(new Option("Choose a placed defender", ""));
+  for (const tower of run.battlefield.placedUnits) {
+    picker.add(
+      new Option(
+        run.types[tower.type].name +
+          " · Lane " +
+          (tower.row + 1) +
+          ", tile " +
+          (tower.col + 1),
+        tower.id,
+      ),
+    );
+  }
+  picker.value = selected?.id ?? "";
+  picker.addEventListener("change", () =>
+    inspect(
+      run.battlefield.placedUnits.find((tower) => tower.id === picker.value),
+    ),
+  );
+  ui.push(picker);
+
+  if (selected) {
+    const defender = run.types[selected.type];
+    const card = element("article", "workshop-card");
+    const heading = element("div", "workshop-heading");
+    heading.append(glyph(selected.type), element("strong", "", defender.name));
+    const sockets = element("div", "gem-sockets");
+    sockets.setAttribute(
+      "aria-label",
+      selected.gems.length +
+        " of " +
+        run.levels[selected.type] +
+        " sockets filled",
+    );
+    for (let index = 0; index < run.levels[selected.type]; index++) {
+      const gem = selected.gems[index];
+      if (gem) {
+        const remove = action(
+          "Remove " + gem.name,
+          () => {
+            if (run.unequip(selected, gem.id))
+              refresh(gem.name + " returned to inventory.");
+          },
+          {
+            className: "gem-socket filled",
+            disabled: !preparing,
+            key: "remove-" + gem.id,
+          },
+        );
+        remove.replaceChildren(
+          portrait("gem"),
+          element("span", "sr-only", "Remove " + gem.name),
+        );
+        remove.title = gem.description;
+        sockets.append(remove);
+      } else {
+        sockets.append(element("span", "gem-socket empty", "◇"));
+      }
+    }
+    card.append(
+      heading,
+      element("p", "muted", describeTower(defender)),
+      sockets,
+    );
+    card.append(
+      action(
+        "Sell for " + Math.floor(defender.cost / 2) + " Energy",
+        () => sell(selected),
+        {
+          className: "game-button sell-confirm",
+          disabled: !run.canBuild(),
+          key: "sell-defender",
+        },
+      ),
+    );
+    ui.push(card);
+  }
+
+  ui.push(element("h3", "workshop-label", "Gem inventory"));
+  if (!run.inventory.length)
+    ui.push(
+      element("p", "muted", "Find gems in wave rewards or at the merchant."),
+    );
+  for (const gem of run.inventory) {
+    const defender = selected && run.types[selected.type];
+    const compatible =
+      gem.stat === "income"
+        ? defender?.production
+        : defender?.projectileFireRate;
+    const equip = action(
+      gem.name + " · " + gem.description,
+      () => {
+        if (run.equip(selected, gem.id)) refresh(gem.name + " equipped.");
+      },
+      {
+        className: "gem-option",
+        disabled:
+          !preparing ||
+          !compatible ||
+          selected.gems.length >= run.levels[selected.type],
+        key: "equip-" + gem.id,
+      },
+    );
+    equip.prepend(portrait("gem"));
+    ui.push(equip);
+  }
+  if (!preparing) ui.push(element("p", "muted", "Equip gems between waves."));
+  return ui;
+}
+
+export function offerCards(offers, { shopping, purchase, canBuy }) {
+  const deck = element("div", "choice-deck");
+  for (const offer of offers) {
+    const art =
+      offer.kind === "tower"
+        ? offer.key
+        : offer.kind === "passive"
+          ? "upgrade"
+          : offer.kind;
+    const card = action(offer.name, () => purchase(offer), {
+      className: "choice-card",
+      disabled: shopping && !canBuy(offer),
+      key: offer.kind + "-" + offer.key,
+    });
+    card.dataset.rarity = offer.rarity.toLowerCase();
+    card.setAttribute(
+      "aria-label",
+      offer.name + (shopping ? " · " + offer.cost + " Gold" : ""),
+    );
+    card.replaceChildren(
+      element("span", "choice-rarity", offer.rarity),
+      glyph(art),
+      element("strong", "choice-name", offer.name),
+      element("span", "choice-description", offer.description),
+      element(
+        "span",
+        "choice-action",
+        shopping ? offer.cost + " Gold" : "Pick reward",
+      ),
+    );
+    card.lastElementChild.setAttribute("aria-hidden", "true");
+    deck.append(card);
+  }
+  return deck;
+}

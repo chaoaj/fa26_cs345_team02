@@ -18,7 +18,7 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
     try {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect(page.locator("canvas")).toBeVisible();
-      // The draw loop must survive even when all four images are unavailable.
+      // The draw loop must survive while all artwork is unavailable.
       await page.waitForFunction(async () => {
         const entry = globalThis.document.querySelector(
           'script[type="module"]',
@@ -27,22 +27,15 @@ for (const path of ["/", "/index-dev.html", "/dev/"]) {
         return game.frameCount >= 3;
       });
       expect(errors).toEqual([]);
+      await expect(page.locator(".battle-surface")).toHaveAttribute(
+        "data-artwork",
+        "loading",
+      );
       releaseImages();
-      await expect
-        .poll(() =>
-          page.locator("canvas").evaluate((canvas) => {
-            const pixel = canvas
-              .getContext("2d")
-              .getImageData(
-                Math.floor(canvas.width * 0.45),
-                Math.floor(canvas.height * 0.45),
-                1,
-                1,
-              ).data;
-            return Array.from(pixel);
-          }),
-        )
-        .not.toEqual([25, 65, 40, 255]);
+      await expect(page.locator(".battle-surface")).toHaveAttribute(
+        "data-artwork",
+        "ready",
+      );
       expect(errors).toEqual([]);
     } finally {
       releaseImages();

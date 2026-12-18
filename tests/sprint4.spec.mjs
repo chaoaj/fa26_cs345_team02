@@ -190,37 +190,25 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
 }) => {
   await page.clock.install();
   await page.goto("/");
-  const canvas = page.locator("canvas");
+  const grid = page.getByRole("group", { name: "Battlefield tiles" });
   const start = page.getByRole("button", { name: "Start Wave" });
   const gold = page.getByLabel("Gold balance");
   const energy = page.getByLabel("Energy balance");
-  const status = page.locator('[role="status"]');
-  await expect
-    .poll(() =>
-      canvas.evaluate((el) => {
-        const scale = el.width / el.offsetWidth;
-        return el.getContext("2d").getImageData(40 * scale, 160 * scale, 1, 1)
-          .data[0];
-      }),
-    )
-    .toBe(215);
-  const place = async (row, col, sidebarY) => {
-    await canvas.click({ position: { x: 90, y: sidebarY } });
-    await canvas.click({
-      position: {
-        x:
-          GAME_CONFIG.boardX +
-          ((col + 0.5) * GAME_CONFIG.boardWidth) / GAME_CONFIG.cols,
-        y:
-          GAME_CONFIG.boardY +
-          ((row + 0.5) * GAME_CONFIG.boardHeight) / GAME_CONFIG.rows,
-      },
-    });
+  const status = page.locator(".battle-status");
+  const decisions = page.getByRole("dialog", { name: "Run decisions" });
+  const buy = page.getByRole("button", { name: "Upgrade Attacker" });
+  const place = async (row, col, name) => {
+    await page
+      .getByRole("button", { name: "Select " + name, exact: true })
+      .click();
+    await grid
+      .getByRole("button", { name: `Lane ${row + 1}, tile ${col + 1}: empty` })
+      .click();
     await page.clock.fastForward(GAME_CONFIG.placementCooldownMs + 40);
   };
   for (let row = 0; row < GAME_CONFIG.rows; row++) {
-    for (let col = 0; col < 5; col++) await place(row, col, 160);
-    await place(row, 5, 390);
+    for (let col = 0; col < 5; col++) await place(row, col, "Attacker");
+    await place(row, 5, "Economy tower");
   }
   const initialEnergy = String(
     ENERGY_CONFIG.initialEnergy -
@@ -228,8 +216,7 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
       5 * TOWER_TYPES.butterfly.cost,
   );
   await expect(energy).toHaveText(initialEnergy);
-  await page.getByText("Tower upgrades", { exact: true }).click();
-  const buy = page.getByRole("button", { name: "Upgrade Attacker" });
+  await page.getByRole("button", { name: "Upgrades", exact: true }).click();
   await expect(buy).toBeDisabled();
   await start.click();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
@@ -237,12 +224,11 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
   await expect(status).toContainText("Paused");
   await expect(gold).toHaveText("0");
   await expect(energy).toHaveText(initialEnergy);
-  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await decisions.getByRole("button", { name: "Resume" }).click();
   await page.clock.fastForward(120000);
-  const rewards = page.getByRole("region", { name: "Run decisions" });
-  await expect(rewards.getByRole("button")).toHaveCount(3);
+  await expect(decisions.getByRole("button")).toHaveCount(3);
   await expect(gold).toHaveText("60");
-  await rewards
+  await decisions
     .getByRole("button")
     .filter({ hasNotText: "Attacker level" })
     .first()
@@ -252,34 +238,42 @@ test("a player can clear waves, pause combat and buy a previewed upgrade in the 
   await expect(buy).toHaveText("Level 2 · 15 Gold");
   await buy.click();
   await buy.click();
-  await expect(buy.locator("..")).toContainText("Attacker · Level 3");
+  await expect(
+    page.getByText("Attacker · Level 3", { exact: true }),
+  ).toBeVisible();
   for (let n = 2; n <= 15; n++) {
     await expect(status).toHaveText(
       `Stage ${Math.ceil(n / 3)}/5 · Wave ${((n - 1) % 3) + 1}/3 · Preparation`,
     );
     if (n === 3) {
+      await page.getByText("Incoming wave", { exact: true }).click();
       await expect(page.getByText(/Bulwark — Absorbs/)).toBeVisible();
-      await page.getByRole("button", { name: "Visit merchant" }).click();
-      const supply = rewards.getByRole("button", {
+      await page.getByRole("button", { name: "Merchant", exact: true }).click();
+      const supply = decisions.getByRole("button", {
         name: "Energy cache · 7 Gold",
       });
       await expect(supply).toBeEnabled();
       await supply.click();
       await expect(supply).toHaveCount(0);
-      await rewards.getByRole("button", { name: "Leave shop" }).click();
+      await decisions.getByRole("button", { name: "Leave shop" }).click();
     }
     await start.click();
-    await expect(buy).toBeDisabled();
+    await expect(page.locator(".workshop-card button:enabled")).toHaveCount(0);
     await page.clock.fastForward(180000);
     if (n < 15) {
-      await expect(rewards.getByRole("button")).toHaveCount(3);
-      await rewards.getByRole("button").first().click();
+      await expect(decisions.getByRole("button")).toHaveCount(3);
+      await decisions.getByRole("button").first().click();
     }
   }
   await expect(status).toContainText("Run complete!");
-  await expect(start).toBeDisabled();
-  await expect(rewards).toContainText("Waves survived: 15");
-  await rewards.getByRole("button", { name: "New Run" }).click();
+  await expect(start).toBeHidden();
+  await expect(
+    decisions.getByRole("heading", { name: "Victory!" }),
+  ).toBeVisible();
+  await expect(decisions.locator(".result-stats > div").first()).toHaveText(
+    "15Waves survived",
+  );
+  await decisions.getByRole("button", { name: "New Run" }).click();
   await expect(status).toContainText("Stage 1/5 · Wave 1/3 · Preparation");
   await expect(energy).toHaveText("300");
   await expect(gold).toHaveText("0");

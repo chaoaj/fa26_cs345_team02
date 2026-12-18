@@ -1,5 +1,10 @@
 import { ALIEN_TYPES } from "./aliens.js";
 import { GAME_CONFIG } from "./config.js";
+import {
+  creaturePose,
+  forestCreatures,
+  paintCreature,
+} from "./forest-animations.js";
 import { pixelSprite } from "./pixel-art.js";
 import { TOWER_TYPES } from "./towers.js";
 
@@ -31,6 +36,15 @@ const PORTRAITS = {
   butterfly: "butterfly.png",
 };
 
+// Keep props off the playable tiles and away from the lane labels.
+const FOREST_PROPS = [
+  ["woodland_mushroom", 265, 286, 13],
+  ["woodland_mushroom", 280, 290, 8],
+  ["rubble", 523, 280, 22],
+  ["grove_crystal", 553, 290, 16],
+  ["grove_crystal", 578, 68, 12],
+];
+
 export function defenderPortrait(type) {
   return PORTRAITS[type]
     ? new URL("bugs/" + PORTRAITS[type], ASSETS).href
@@ -39,12 +53,16 @@ export function defenderPortrait(type) {
 
 export function createBattlefieldArt(p, surface) {
   const sprites = {};
+  const forest = {};
   let terrain;
   let basic;
   const effects = [];
+  const fallen = [];
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let previousAliens = new Map();
   let previousTowers = new Map();
+  let clock = 0;
+  let frozen = reducedMotion.matches;
 
   function load() {
     const imagePaths = [
@@ -62,13 +80,36 @@ export function createBattlefieldArt(p, surface) {
           if (name === "terrain") {
             terrain = asset;
             surface.dataset.artwork = "ready";
-          } else if (name === "basic") basic = asset;
-          else sprites[name] = asset;
+          } else if (name === "basic") {
+            if (frozen) asset.pause();
+            basic = asset;
+          } else {
+            if (frozen) asset.pause();
+            sprites[name] = asset;
+          }
         },
         () => {
           if (name === "terrain") surface.dataset.artwork = "fallback";
         },
       );
+    }
+    const forestNames = new Set([
+      ...Object.values(forestCreatures).map(({ name }) => name),
+      ...FOREST_PROPS.map(([name]) => name),
+    ]);
+    for (const name of forestNames) {
+      p.loadImage(new URL(`forest-ruins/${name}.png`, ASSETS).href, (asset) => {
+        forest[name] = asset;
+      });
+    }
+  }
+
+  function placeProps() {
+    for (const [name, x, floor, width] of FOREST_PROPS) {
+      const image = forest[name];
+      if (!image) continue;
+      const height = Math.round((width * image.height) / image.width);
+      p.image(image, x, Math.round(floor - height / 2), width, height);
     }
   }
 
@@ -83,6 +124,7 @@ export function createBattlefieldArt(p, surface) {
         FIELD.width,
         FIELD.height,
       );
+    placeProps();
     p.fill(12, 29, 17, 90);
     p.rect(FIELD.x - 2, FIELD.y - 2, FIELD.gridWidth + 4, FIELD.gridHeight + 4);
     for (let row = 0; row < rows; row++) {
@@ -175,17 +217,132 @@ export function createBattlefieldArt(p, surface) {
     }
   }
 
-  function draw(run, preview, now) {
+  function drawAliens(run, paused) {
+    const now = clock;
+    const nextAliens = new Map();
+    for (const alien of run.aliens) {
+      const x = cameraX(alien.x);
+      const y = cameraY(alien.y);
+      const floor = y + 11;
+      const spec = ALIEN_TYPES[alien.type];
+      const creature = forestCreatures[alien.type];
+      const atlas = forest[creature.name];
+      const before = previousAliens.get(alien.id);
+      const hit = before && alien.health < before.health;
+      // The cooldown is reset by the same simulation step that damages a tower.
+      const struck = before && alien.attackCooldownMs > before.cooldown;
+      const track = {
+        type: alien.type,
+        lane: alien.lane,
+        x: alien.x,
+        drawX: x,
+        drawY: y,
+        health: alien.health,
+        gold: alien.goldReward,
+        cooldown: alien.attackCooldownMs,
+        hurtAt: hit ? now : (before?.hurtAt ?? -Infinity),
+        strikeAt: struck
+          ? now - (alien.attackInterval - alien.attackCooldownMs)
+          : (before?.strikeAt ?? -Infinity),
+      };
+      const pose =
+        paused && !reducedMotion.matches && before
+          ? before.pose
+          : creaturePose(creature, track, before, now, reducedMotion.matches);
+      track.pose = pose;
+      nextAliens.set(alien.id, track);
+
+      if (hit) burst(x, y, "#e8baf9", now);
+      if (struck) burst(x - 8, y + 4, "#ffc5a4", now);
+      const size = Math.round(alien.size * 0.53);
+      p.noStroke();
+      p.fill(20, 11, 27, 165);
+      p.ellipse(Math.round(x), Math.round(floor), size, 9);
+      if (spec.rage && alien.health <= alien.maxHealth / 2) {
+        p.noFill();
+        p.stroke("#ef9361");
+        p.ellipse(Math.round(x), Math.round(floor), size + 4, 11);
+        p.noStroke();
+      }
+      if (atlas)
+        paintCreature(p.drawingContext, atlas, creature, x, floor, pose);
+      else
+        drawSprite(alien.type, alien.type === "basic" && basic, x, y - 2, size);
+      bar(
+        x,
+        atlas ? floor - creature.barHeight : y - size / 2 - 2,
+        spec.boss ? 34 : 15,
+        alien.health / alien.maxHealth,
+        spec.boss ? "#fca591" : "#d5a5e7",
+      );
+    }
+    for (const [id, alien] of previousAliens) {
+      if (nextAliens.has(id)) continue;
+      const { type, drawX, drawY, gold } = alien;
+      if (!reducedMotion.matches) fallen.push({ type, drawX, drawY, at: now });
+      burst(
+        drawX,
+        drawY,
+        "#ffde84",
+        now,
+        "+" + (gold + (run.passives.has("bounty") ? 2 : 0)),
+      );
+    }
+    previousAliens = nextAliens;
+  }
+
+  function drawFallen() {
+    for (let index = fallen.length - 1; index >= 0; index--) {
+      const { type, drawX, drawY, at } = fallen[index];
+      const creature = forestCreatures[type];
+      const atlas = forest[creature.name];
+      const ms = (clock - at) * 1.5;
+      if (
+        !atlas ||
+        reducedMotion.matches ||
+        ms >= creature.clips.death.duration
+      )
+        fallen.splice(index, 1);
+      else
+        paintCreature(p.drawingContext, atlas, creature, drawX, drawY + 11, {
+          clip: "death",
+          ms,
+        });
+    }
+  }
+
+  function draw(run, preview, deltaMs) {
+    const paused = run.waves.getPhase() === "paused";
+    const freezeSprites = paused || reducedMotion.matches;
+    if (frozen !== freezeSprites) {
+      frozen = freezeSprites;
+      for (const sprite of [...Object.values(sprites), basic]) {
+        if (frozen) sprite?.pause();
+        else sprite?.play();
+      }
+    }
+    if (!paused) clock += Math.min(50, deltaMs);
+    if (reducedMotion.matches) effects.length = 0;
+    const now = clock;
+
     drawTerrain();
+    drawFallen();
     const nextTowers = new Map();
     for (const tower of run.battlefield.placedUnits) {
       const { x, y } = centerOf(tower);
       const { durability } = run.types[tower.type];
-      nextTowers.set(tower.id, { x, y });
+      const before = previousTowers.get(tower.id);
+      const fired = before && tower.cooldownMs > before.cooldown;
+      const firedAt = fired ? now : (before?.firedAt ?? -Infinity);
+      nextTowers.set(tower.id, { x, y, firedAt, cooldown: tower.cooldownMs });
+      if (fired) burst(x + 12, y - 3, "#c9f777", now);
+      const recoil = reducedMotion.matches
+        ? 0
+        : Math.max(0, 3 - (now - firedAt) / 40);
       p.noStroke();
       p.fill(8, 22, 12, 178);
       p.ellipse(Math.round(x), Math.round(y + 10), 29, 10);
-      drawSprite(tower.type, sprites[tower.type], x, y - 2, 36);
+      drawSprite(tower.type, sprites[tower.type], x - recoil, y - 2, 36);
       if (tower.health < durability)
         bar(x, y - 19, 22, tower.health / durability, "#adf27d");
       if (tower.gems.length) {
@@ -215,71 +372,24 @@ export function createBattlefieldArt(p, surface) {
       p.rect(x, y - 1, shot.splash ? 7 : 4, shot.splash ? 5 : 3);
     }
 
-    const nextAliens = new Map();
-    for (const alien of run.aliens) {
-      const x = cameraX(alien.x);
-      const y = cameraY(alien.y);
-      const spec = ALIEN_TYPES[alien.type];
-      nextAliens.set(alien.id, {
-        x,
-        y,
-        health: alien.health,
-        gold: alien.goldReward,
-      });
-      const last = previousAliens.get(alien.id);
-      if (last && alien.health < last.health) burst(x, y, "#e8baf9", now);
-      const bob =
-        run.waves.getPhase() === "combat" && !reducedMotion.matches
-          ? Math.round(Math.sin(now / 95 + alien.lane) * 1.4)
-          : 0;
-      const size = Math.round(alien.size * 0.53);
-      p.noStroke();
-      p.fill(32, 17, 37, 170);
-      p.ellipse(Math.round(x), Math.round(y + 10), size, 9);
-      if (spec.rage && alien.health <= alien.maxHealth / 2) {
-        p.noFill();
-        p.stroke("#f39464");
-        p.rect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
-        p.noStroke();
-      }
-      drawSprite(
-        alien.type,
-        alien.type === "basic" && basic,
-        x,
-        y - 2 + bob,
-        size,
-      );
-      bar(
-        x,
-        y - size / 2 - 2,
-        spec.boss ? 34 : 15,
-        alien.health / alien.maxHealth,
-        spec.boss ? "#fca591" : "#d5a5e7",
-      );
-    }
-    for (const [id, { x, y, gold }] of previousAliens) {
-      if (!nextAliens.has(id))
-        burst(
-          x,
-          y,
-          "#ffde84",
-          now,
-          "+" + (gold + (run.passives.has("bounty") ? 2 : 0)),
-        );
-    }
-    previousAliens = nextAliens;
+    drawAliens(run, paused);
     drawEffects(now);
   }
 
   return {
     load,
     draw,
+    get animating() {
+      return fallen.length > 0 || effects.length > 0;
+    },
     added(defender) {
       const { x, y } = centerOf(defender);
-      burst(x, y, "#cff88a", performance.now());
+      burst(x, y, "#cff88a", clock);
     },
     reset() {
       effects.length = 0;
+      fallen.length = 0;
+      clock = 0;
       previousAliens.clear();
       previousTowers.clear();
     },

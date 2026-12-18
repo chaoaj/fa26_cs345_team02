@@ -28,6 +28,36 @@ test("the keyboard can choose a defender and target a tile", async ({
   ).toHaveAttribute("aria-pressed", "false");
 });
 
+test("forest sprites move in combat and hold their pose when paused", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const sprite = page.waitForResponse("**/images/forest-ruins/moss_slime.png");
+  await page.goto("/");
+  expect((await sprite).ok()).toBe(true);
+  await expect(page.locator(".battle-surface")).toHaveAttribute(
+    "data-artwork",
+    "ready",
+  );
+
+  const canvas = page.locator("canvas");
+  const frame = () => canvas.evaluate((element) => element.toDataURL());
+  await page.getByRole("button", { name: "Start Wave" }).click();
+  await page.clock.fastForward(5800);
+  const moving = await frame();
+  await page.clock.runFor(200);
+  expect(await frame()).not.toBe(moving);
+
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.clock.runFor(50);
+  const paused = await frame();
+  await page.clock.runFor(400);
+  expect(await frame()).toBe(paused);
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.clock.runFor(200);
+  expect(await frame()).not.toBe(paused);
+});
+
 test.describe("mobile game controls", () => {
   test.use({
     viewport: { width: 390, height: 844 },

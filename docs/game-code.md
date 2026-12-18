@@ -86,9 +86,22 @@ and [p5 instance mode](https://p5js.org/reference/p5/p5/).
 
 ## Pixel-art interface
 
-The stepped panels and buttons take inspiration from Kenney’s free CC0
-reference pack. The game’s controls and layout use our own CSS.
-[UI Pack – Pixel Adventure](https://kenney.nl/assets/ui-pack-pixel-adventure)
+The game uses wood frames, buttons, tabs, slots, and currency icons from
+Cole Foster’s [Hearthmark](https://colefoster.itch.io/hearthmark-rpg-ui) v1.2.
+Use the existing button classes to get the normal, hover, pressed, and
+disabled art. The CSS uses the pack’s 9-slice margins so corners stay crisp
+as buttons and panels resize.
+
+The forest creatures and small scenery props come from Cole Foster’s
+[Voxel Forest Ruins](https://colefoster.itch.io/voxel-forest-ruins-pack) v1.1.
+Both packs are CC0. The game ships the sprites it uses under `images/` and
+`dev/images/`. Each creature sheet contains the left-facing frames with a
+shared ground anchor. `forest-sprites.js` maps the sheets and the pack’s
+frame timings to game enemy types. `battlefield-art.js` reads movement, hits,
+and attack cooldowns from the running game to choose the pose.
+
+Animation and button feedback take inspiration from Pixel Frog’s
+[Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords).
 
 The team’s starting defender sprites are still in use. The bundled Pixelify
 Sans and DM Sans fonts include their licenses under `fonts/` and `dev/fonts/`.

@@ -2,6 +2,14 @@ import { defenderPortrait } from "./battlefield-art.js";
 import { describeTower } from "./field-guide.js";
 import { pixelUrl } from "./pixel-art.js";
 
+const UI_ART = {
+  energy: "../images/hearthmark/emerald.png",
+  gold: "../images/hearthmark/gold_coin.png",
+  gem: "../images/hearthmark/amethyst.png",
+  basic: "../images/forest-ruins/moss_slime_portrait.png",
+};
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
 export function element(tag, className, value) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -26,8 +34,29 @@ export function portrait(type, className = "pixel-icon") {
   const image = element("img", className);
   image.alt = "";
   image.draggable = false;
-  image.src = defenderPortrait(type) ?? pixelUrl(type);
+  image.src = Object.hasOwn(UI_ART, type)
+    ? new URL(UI_ART[type], import.meta.url).href
+    : (defenderPortrait(type) ?? pixelUrl(type));
   return image;
+}
+
+export function updateBalance(output, total) {
+  const value = String(total);
+  const previous = output.value;
+  if (previous === value) return;
+  output.value = value;
+  if (!previous || reducedMotion.matches) return;
+  for (const motion of output.getAnimations()) motion.cancel();
+  output.animate(
+    [
+      {
+        transform: "translateY(-2px)",
+        color: total > Number(previous) ? "#fff5c1" : "#ffc19a",
+      },
+      { transform: "none" },
+    ],
+    { duration: 230, easing: "ease-out" },
+  );
 }
 
 function glyph(type) {

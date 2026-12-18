@@ -58,7 +58,8 @@ export function createGame(energy = createEnergySystem(ENERGY_CONFIG)) {
 
     p.draw = () => {
       const now = performance.now();
-      run.update(now - lastFrame);
+      const deltaMs = now - lastFrame;
+      run.update(deltaMs);
       lastFrame = now;
       const phase = run.waves.getPhase();
       if (phase !== lastPhase) {
@@ -67,8 +68,9 @@ export function createGame(energy = createEnergySystem(ENERGY_CONFIG)) {
         lastPhase = phase;
       }
       view.update();
-      art.draw(run, view.buildingPreview, now);
-      if (phase === "defeat" || phase === "victory") p.noLoop();
+      art.draw(run, view.buildingPreview, deltaMs);
+      if (phase === "defeat" || (phase === "victory" && !art.animating))
+        p.noLoop();
     };
   });
 

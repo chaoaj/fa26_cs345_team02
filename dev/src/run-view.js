@@ -9,6 +9,7 @@ import {
   gemWorkshop,
   offerCards,
   portrait,
+  updateBalance,
   upgradeCards,
 } from "./game-ui.js";
 import { STAGE_COUNT, WAVES_PER_STAGE } from "./waves.js";
@@ -641,19 +642,17 @@ export function createRunView(initialRun, energy, controls) {
         ),
       );
       const offers = shopping ? run.stock : run.rewards;
-      content.push(
-        offerCards(offers, {
-          shopping,
-          canBuy: run.canBuy,
-          purchase(offer) {
-            const success = shopping ? run.buy(offer) : run.chooseReward(offer);
-            if (success)
-              refresh(
-                (shopping ? "Purchased " : "Claimed ") + offer.name + ".",
-              );
-          },
-        }),
-      );
+      const deck = offerCards(offers, {
+        shopping,
+        canBuy: run.canBuy,
+        purchase(offer) {
+          const success = shopping ? run.buy(offer) : run.chooseReward(offer);
+          if (success)
+            refresh((shopping ? "Purchased " : "Claimed ") + offer.name + ".");
+        },
+      });
+      if (change) deck.dataset.entering = "";
+      content.push(deck);
       if (shopping) content.push(close("Leave shop"));
     } else {
       content.push(
@@ -789,10 +788,9 @@ export function createRunView(initialRun, energy, controls) {
     }
     if (inspected && !run.battlefield.placedUnits.includes(inspected))
       inspected = undefined;
-    const balance = String(energy.getBalance());
-    const gold = String(energy.getGold());
-    if (energyOutput.value !== balance) energyOutput.value = balance;
-    if (goldOutput.value !== gold) goldOutput.value = gold;
+    const balance = energy.getBalance();
+    updateBalance(energyOutput, balance);
+    updateBalance(goldOutput, energy.getGold());
     const count = Object.keys(run.types).length + " available";
     if (get(".workbench-count").textContent !== count)
       get(".workbench-count").textContent = count;

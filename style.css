@@ -286,6 +286,8 @@ body {
   min-width: 0;
   background: var(--ground);
   border: 1px solid #4b6147;
+  border-image: url("./images/hearthmark/panel_wood_b.png") 8 / 10px round;
+  image-rendering: pixelated;
   box-shadow:
     inset 0 2px #52694c,
     0 0 0 3px #0f1812,
@@ -648,15 +650,18 @@ body {
 }
 
 .game-shell .game-button {
+  --button-normal: url("./images/hearthmark/button_a_wood_normal.png");
+  --button-hover: url("./images/hearthmark/button_a_wood_hover.png");
+  --button-pressed: url("./images/hearthmark/button_a_wood_pressed.png");
+  --button-disabled: url("./images/hearthmark/button_a_wood_disabled.png");
   padding: 0.48rem 0.7rem;
   min-height: 37px;
   border: 1px solid #61745a;
   border-radius: 0;
   background: #283d2d;
-  box-shadow:
-    inset 0 1px #617952,
-    0 3px #101810;
-  color: #eef3dd;
+  border-image: var(--button-normal) 4 4 5 4 fill / 8px 8px 10px 8px stretch;
+  image-rendering: pixelated;
+  color: #fff1cf;
   font-weight: 750;
   font-size: 0.85rem;
 }
@@ -664,6 +669,8 @@ body {
 .game-shell .game-button:not(:disabled):hover {
   border-color: #9ab981;
   background: #354f39;
+  border-image-source: var(--button-hover);
+  color: #281b11;
 }
 
 .game-shell .game-button:not(:disabled):active,
@@ -673,18 +680,19 @@ body {
 }
 
 .game-shell .game-button:disabled {
-  opacity: 0.55;
+  border-image-source: var(--button-disabled);
+  opacity: 0.65;
 }
 
 .game-shell .game-button.primary {
-  padding: 0.56rem 0.94rem;
+  --button-normal: url("./images/hearthmark/button_a_parchment_normal.png");
+  --button-hover: url("./images/hearthmark/button_a_parchment_hover.png");
+  --button-pressed: url("./images/hearthmark/button_a_parchment_pressed.png");
+  --button-disabled: url("./images/hearthmark/button_a_parchment_disabled.png");
+  padding: 0.56rem 1rem;
   color: #231b0b;
-  border: 1px solid #ffdfa0;
+  border-color: #ffdfa0;
   background: #f1cb60;
-  box-shadow:
-    inset 0 2px #ffe6a3,
-    inset 0 -3px #d99c32,
-    0 4px #77501c;
   font: 700 clamp(1.05rem, 2vw, 1.34rem) / 1 var(--pixel);
   white-space: nowrap;
 }
@@ -698,6 +706,16 @@ body {
   color: #231b0b;
   border-color: #fff2cf;
   background: #ffdb78;
+}
+
+.game-shell .game-button:not(:disabled):active,
+.game-shell .game-button[aria-pressed="true"] {
+  border-image-source: var(--button-pressed);
+  color: #fff1cf;
+}
+
+.game-shell .game-button.primary:not(:disabled):active {
+  color: #231b0b;
 }
 
 .game-shell .merchant {
@@ -743,9 +761,11 @@ body {
   min-height: 32px;
   padding: 0.36rem 0.32rem;
   border: 1px solid transparent;
+  border-image: url("./images/hearthmark/tab_wood_inactive.png") 4 4 2 4 fill /
+    6px 6px 3px 6px stretch;
   border-radius: 0;
   background: none;
-  color: #c3cfbb;
+  color: #f2ddba;
   font-weight: 750;
   font-size: 0.77rem;
   white-space: nowrap;
@@ -757,9 +777,9 @@ body {
 }
 
 .workbench-nav button[aria-pressed="true"] {
-  color: #e5ffa4;
-  border: 1px solid #506846;
+  color: #fff4cd;
   border-bottom-color: #bed982;
+  border-image-source: url("./images/hearthmark/tab_wood_active.png");
   background: #304832;
 }
 
@@ -1082,8 +1102,14 @@ body {
   padding: 2px;
   color: #a183bf;
   border: 1px solid #7e6196;
+  border-image: url("./images/hearthmark/slot_normal.png") 2 fill / 4px stretch;
+  image-rendering: pixelated;
   background: #261f38;
   font-size: 0.9rem;
+}
+
+.game-shell button.gem-socket:not(:disabled):hover {
+  border-image-source: url("./images/hearthmark/slot_selected.png");
 }
 
 .gem-socket img {
@@ -1146,6 +1172,8 @@ body {
   background:
     radial-gradient(ellipse at 50% 0, #3a4d35, transparent 55%), #1c2a22;
   border: 2px solid #7b9066;
+  border-image: url("./images/hearthmark/panel_wood_d.png") 8 / 14px round;
+  image-rendering: pixelated;
   box-shadow:
     inset 0 0 0 4px #152119,
     inset 0 0 0 5px #4c654a,
@@ -1230,6 +1258,15 @@ body {
   --rarity: #ffda7e;
 }
 
+.choice-card .portrait {
+  border-image: url("./images/hearthmark/slot_normal.png") 2 / 4px stretch;
+}
+
+.choice-card:not(:disabled):hover .portrait,
+.choice-card:focus-visible .portrait {
+  border-image-source: url("./images/hearthmark/slot_selected.png");
+}
+
 .game-shell .choice-card:disabled {
   opacity: 0.5;
 }
@@ -1238,6 +1275,10 @@ body {
   background: #354f3c;
   border-color: var(--rarity);
   transform: translateY(-2px);
+}
+
+.game-shell .choice-card:not(:disabled):active {
+  transform: translateY(2px);
 }
 
 .choice-rarity {
@@ -1471,6 +1512,51 @@ body {
     grid-row: 1 / 4;
     width: auto;
     white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-shell .game-button,
+  .game-shell .defender-card,
+  .game-shell .choice-card {
+    transition:
+      transform 120ms ease-out,
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+
+  .game-shell .defender-card:not(:disabled):active {
+    transform: translateY(2px);
+  }
+
+  .game-dialog[open] {
+    animation: dialog-arrival 190ms ease-out;
+  }
+
+  .choice-deck[data-entering] .choice-card {
+    animation: card-arrival 210ms ease-out backwards;
+  }
+
+  .choice-deck[data-entering] .choice-card:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .choice-deck[data-entering] .choice-card:nth-child(3) {
+    animation-delay: 90ms;
+  }
+}
+
+@keyframes dialog-arrival {
+  from {
+    opacity: 0.75;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes card-arrival {
+  from {
+    opacity: 0.55;
+    translate: 0 6px;
   }
 }
 
